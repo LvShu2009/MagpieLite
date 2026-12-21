@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magpie Lite</title>
+<style>
+:root{
+  --bg:#F5F6FA; --card:#FFFFFF; --text:#1E2433; --muted:#747C90;
+  --accent:#5B5BD6; --accent-soft:#EEEEFF; --green:#10B981;
+  --line:#E8EAF2; --chip:#F2F3F8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased;}
+.wrap{max-width:700px;margin:0 auto;padding:18px 16px 36px;}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:.2px;}
+.logo{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,#818CF8,#4F46E5);box-shadow:0 4px 12px rgba(79,70,229,.28);}
+.icon-btn{border:0;background:var(--card);color:var(--muted);width:38px;height:38px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(30,36,51,.06);}
+.icon-btn:active{transform:scale(.96)}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:16px;padding:5px;margin-bottom:14px;
+  box-shadow:0 2px 10px rgba(30,36,51,.05);overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tabs button{flex:0 0 auto;min-width:62px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+  padding:9px 12px;border-radius:12px;cursor:pointer;}
+.tabs button.active{background:var(--accent-soft);color:var(--accent);}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;
+  box-shadow:0 3px 14px rgba(30,36,51,.05);border:1px solid rgba(232,234,242,.7);}
+.card h2{font-size:14px;margin:0 0 12px;font-weight:700;color:var(--text);}
+.status-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(16,185,129,.12);}
+.state{font-size:17px;font-weight:800;}
+.addr-row{display:flex;gap:8px;align-items:center;}
+.addr{flex:1;min-width:0;background:var(--chip);border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#3B4358;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.btn{border:0;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:700;cursor:pointer;
+  background:var(--accent);color:#fff;}
+.btn.gray{background:var(--chip);color:#3B4358;}
+.btn:active{transform:scale(.97)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
+.stat{background:var(--chip);border-radius:14px;padding:10px 6px;text-align:center;}
+.stat .n{font-size:18px;font-weight:800;line-height:1.25;}
+.stat .l{font-size:11px;color:var(--muted);margin-top:2px;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.chip{font-size:11px;color:#4A5268;background:var(--chip);border-radius:999px;padding:5px 9px;}
+.chip.on{background:#E8FBF3;color:#0D8A62;}
+.search{width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;
+  padding:11px 13px;font-size:13px;color:var(--text);outline:none;margin-bottom:10px;}
+.search:focus{border-color:#B9BAF5;box-shadow:0 0 0 3px rgba(91,91,214,.08);}
+.search-row{display:flex;gap:8px;margin-bottom:10px;}
+.search-row .search{margin-bottom:0;flex:1;}
+.provider{display:flex;gap:11px;align-items:flex-start;background:var(--card);border-radius:18px;
+  padding:14px;margin-bottom:10px;box-shadow:0 3px 14px rgba(30,36,51,.05);border:1px solid rgba(232,234,242,.7);}
+.switch{position:relative;width:38px;height:22px;flex:0 0 auto;margin-top:2px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;inset:0;background:#D9DCE7;border-radius:999px;transition:.2s;cursor:pointer;}
+.slider:before{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;background:#fff;
+  border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15);}
+.switch input:checked + .slider{background:var(--accent);}
+.switch input:checked + .slider:before{transform:translateX(16px);}
+.p-main{flex:1;min-width:0;}
+.p-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.p-sub{font-size:11px;color:var(--muted);margin-top:3px;word-break:break-all;}
+.models{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.model{font-size:10.5px;color:#4B5470;background:var(--chip);border-radius:8px;padding:4px 7px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;cursor:pointer;}
+.model:active{background:var(--accent-soft);color:var(--accent);}
+.model-list{display:flex;flex-direction:column;gap:6px;}
+.model-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--chip);
+  border-radius:12px;padding:9px 11px;font-size:11.5px;font-family:ui-monospace,Menlo,Consolas,monospace;
+  color:#3B4358;cursor:pointer;overflow-wrap:anywhere;}
+.model-item span.tag{font-family:system-ui,sans-serif;font-size:10px;color:var(--muted);flex:0 0 auto;}
+.p-actions{display:flex;gap:6px;margin-top:10px;justify-content:flex-end;}
+.mini{border:0;background:var(--chip);color:#4B5470;border-radius:10px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;}
+.mini.danger{color:#D14343;background:#FFF0F0;}
+.modal{position:fixed;inset:0;background:rgba(20,25,40,.35);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20;}
+.modal-card{background:#fff;border-radius:22px;padding:18px;width:100%;max-width:480px;max-height:86vh;overflow:auto;box-shadow:0 20px 60px rgba(20,25,40,.25);}
+.modal-card h3{margin:0 0 12px;font-size:18px;}
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--text);outline:none;background:#FAFBFE;font-family:inherit;}
+.field textarea{min-height:78px;resize:vertical;}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#B9BAF5;}
+.checkrow{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0 10px;}
+.modal-actions{display:flex;gap:8px;}
+.modal-actions .btn{flex:1;}
+.target-item{display:flex;align-items:center;gap:7px;font-size:11.5px;padding:5px 4px;border-bottom:1px solid #F0F1F6;word-break:break-all;}
+.target-item:last-child{border-bottom:0;}
+pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.55;
+  white-space:pre-wrap;word-break:break-all;background:#171D2B;color:#DDE3F2;border-radius:14px;
+  padding:13px;max-height:440px;overflow:auto;margin:10px 0 0;}
+.log-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:22px 0;}
+.usage-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #F0F1F6;font-size:12px;}
+.usage-row:last-child{border-bottom:0;}
+.usage-name{word-break:break-all;color:#3B4358;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;}
+.usage-val{color:var(--muted);white-space:nowrap;}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px;line-height:1.7;}
+.hidden{display:none !important;}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);
+  background:#1E2433;color:#fff;font-size:12px;padding:9px 14px;border-radius:999px;opacity:0;
+  transition:.2s;pointer-events:none;z-index:30;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.notice{font-size:12px;color:#4B5470;line-height:1.8;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 15.5c2.8-.4 5.2-2.7 6.4-5.7 1.4 2.7 3.5 4.4 6.1 5.1-1.8 2.2-4.2 3.6-7.1 3.6-2 0-3.8-.9-5.4-3z"/>
+          <path d="M10.9 9.8 9.2 7.4"/>
+          <circle cx="14.2" cy="12.7" r=".7" fill="#fff" stroke="none"/>
+        </svg>
+      </div>
+      <span>magpie lite</span>
+    </div>
+    <button class="icon-btn" id="refreshBtn" title="刷新">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/>
+      </svg>
+    </button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">概览</button>
+    <button data-tab="providers">供应商</button>
+    <button data-tab="models">模型</button>
+    <button data-tab="routes">路由</button>
+    <button data-tab="usage">用量</button>
+    <button data-tab="logs">日志</button>
+    <button data-tab="settings">设置</button>
+    <button data-tab="complete">完整版</button>
+  </nav>
+
+  <section id="tab-overview">
+    <div class="card">
+      <div class="status-row">
+        <span class="dot"></span>
+        <span class="state" id="stateText">运行中</span>
+      </div>
+      <div class="addr-row">
+        <div class="addr" id="apiAddr">http://127.0.0.1:3498/v1</div>
+        <button class="btn" id="copyBtn">复制</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="statReq">-</div><div class="l">请求数</div></div>
+        <div class="stat"><div class="n" id="statModels">-</div><div class="l">模型数</div></div>
+        <div class="stat"><div class="n" id="statProviders">-</div><div class="l">供应商</div></div>
+        <div class="stat"><div class="n" id="statLog">-</div><div class="l">日志</div></div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="card">
+      <h2>说明</h2>
+      <div class="notice">
+        这是 Magpie Lite 的本地管理页。API 基础地址是上面的 http://127.0.0.1:端口/v1，浏览器打开 API 地址看到的是 JSON 模型列表；管理页本身只用 <b>http://</b>，不要用 https://。
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-providers" class="hidden">
+    <div class="search-row">
+      <input class="search" id="providerSearch" placeholder="查找供应商">
+      <button class="btn" id="addProviderBtn">添加</button>
+    </div>
+    <div class="card" style="padding:11px 13px;"><div class="notice" style="margin:0;">已内置 DeepSeek、蚂蚁数科（支付宝系）、OpenAI、Claude、硅基流动预设：点卡片「编辑」填自己的 API Key 保存即可，或点「添加」从预设选择。</div></div>
+    <div id="providerList"></div>
+  </section>
+
+  <section id="tab-models" class="hidden">
+    <input class="search" id="modelSearch" placeholder="查找模型">
+    <div class="card"><div class="model-list" id="modelList"></div></div>
+  </section>
+
+  <section id="tab-routes" class="hidden">
+    <div class="search-row">
+      <input class="search" id="groupSearch" placeholder="查找路由分组">
+      <button class="btn" id="addGroupBtn">添加</button>
+    </div>
+    <div id="groupList"></div>
+    <div class="card"><div class="notice">请求模型名写 <code>group/分组ID</code> 即可按顺序尝试分组里的目标；<code>auto/模型名</code> 仍然自动在多个供应商间尝试。</div></div>
+  </section>
+
+  <section id="tab-usage" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2 style="margin:0;">用量统计</h2>
+        <button class="btn gray" id="usageClear">清空</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="uReq">0</div><div class="l">请求</div></div>
+        <div class="stat"><div class="n" id="uOk">0</div><div class="l">成功</div></div>
+        <div class="stat"><div class="n" id="uErr">0</div><div class="l">失败</div></div>
+        <div class="stat"><div class="n" id="uTok">0</div><div class="l">Token</div></div>
+      </div>
+    </div>
+    <div class="card"><h2>按供应商</h2><div id="usageProviders"></div></div>
+    <div class="card"><h2>按模型</h2><div id="usageModels"></div></div>
+  </section>
+
+  <section id="tab-logs" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+        <h2 style="margin:0;">运行日志</h2>
+        <div class="log-actions">
+          <button class="btn gray" id="logRefresh">刷新</button>
+          <button class="btn" id="logClear">清理</button>
+        </div>
+      </div>
+      <div class="p-sub" id="logSize">-</div>
+      <pre id="logText">加载中…</pre>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>网关设置</h2>
+      <div class="field"><label>端口</label><input id="sPort" type="number" min="1" max="65535"></div>
+      <label class="checkrow"><input type="checkbox" id="sAutoStart"> 开机自启</label>
+      <label class="checkrow"><input type="checkbox" id="sAutoRestart"> 自动拉起</label>
+      <label class="checkrow"><input type="checkbox" id="sHide"> 隐藏后台</label>
+      <div class="field"><label>官方 Magpie 管理页密钥（可选）</label><input id="sOfficialKey" placeholder="如果你本机跑着官方 Magpie（3430），填它的网页密钥"></div>
+      <div class="field"><label>完整版下载链接（浏览器打开）</label><input id="sDownloadUrl" placeholder="例如蓝奏云链接；留空显示“链接待添加”"></div>
+      <button class="btn" id="settingsSave" style="width:100%;">保存设置</button>
+      <div class="p-sub" style="margin-top:8px;">修改端口后服务会重启，页面会自动跳转到新端口；请确保端口没被占用。</div>
+    </div>
+    <div class="card">
+      <h2>备份 / 恢复</h2>
+      <div class="log-actions">
+        <button class="btn gray" id="backupExport">导出备份</button>
+        <label class="btn gray" style="display:inline-flex;align-items:center;cursor:pointer;">
+          导入备份<input type="file" id="backupImport" accept="application/json" style="display:none;">
+        </label>
+      </div>
+      <div class="p-sub" style="margin-top:8px;">备份包含供应商（含密钥）和路由分组。请妥善保管。</div>
+    </div>
+  </section>
+
+  <section id="tab-complete" class="hidden">
+    <div class="card">
+      <h2>官方完整版</h2>
+      <div class="notice" id="omDesc" style="margin-bottom:10px;">检测中…</div>
+      <div class="p-sub" id="omState" style="margin-bottom:4px;">检测中…</div>
+      <div class="p-sub" id="omVersion" style="margin-bottom:8px;"></div>
+      <div style="height:8px;background:#EEF0F6;border-radius:999px;overflow:hidden;margin-bottom:8px;">
+        <div id="omBar" style="height:100%;width:0%;background:var(--accent);transition:width .3s;"></div>
+      </div>
+      <div class="p-sub" id="omProgress" style="margin-bottom:10px;"></div>
+      <div class="log-actions" style="flex-wrap:wrap;">
+        <button class="btn" id="omDownload" style="display:none;">下载官方完整版</button>
+        <button class="btn gray" id="omExternalPlaceholder" style="display:none;width:100%;">下载完整版（链接待添加）</button>
+        <a class="btn" id="omExternalDownload" href="#" target="_blank" rel="noopener" style="display:none;text-align:center;text-decoration:none;">下载完整版（浏览器打开）</a>
+        <button class="btn" id="omStart">启动 / 重启并同步配置</button>
+        <button class="btn gray" id="omUpdate">更新官方最新版（Root / Shizuku）</button>
+        <button class="btn gray" id="omStop">停止</button>
+        <a class="btn gray" id="omOpen" href="#" target="_blank" rel="noopener" style="display:none;text-align:center;text-decoration:none;">打开官方完整版网页</a>
+      </div>
+      <div class="p-sub" id="omError" style="margin-top:8px;color:#D14343;"></div>
+      <div class="p-sub" style="margin-top:8px;"><span id="omNotePrefix">检测中；</span>官方网关（API）地址：<span id="omGateway">http://127.0.0.1:3599/v1</span> <button class="mini" id="omCopyGateway">复制</button>。修改供应商后点“启动 / 重启并同步配置”。</div>
+    </div>
+    <div class="card">
+      <h2>本机已有的官方 Magpie（3430）</h2>
+      <div class="notice" style="margin-bottom:10px;">如果这台设备上已经安装了官方 Magpie（3430），可以直接打开；没有的话用下面的下载和预设包。</div>
+      <a class="btn" id="officialBtn" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">打开官方完整版管理页（3430）</a>
+      <div class="p-sub" id="officialNote" style="margin-top:8px;">检测中…</div>
+    </div>
+    <div class="card">
+      <h2>手动下载 / 预设包（备用）</h2>
+      <div class="notice" style="margin-bottom:12px;">
+        Magpie Lite 是轻量本地网关；如果需要官方完整版（Agent 接入、会话、资源库、路由/配额/账号/备份等全部功能），可以下载官方 Magpie。下面的预设包会把当前供应商、密钥和模型写好，安装后直接对齐。
+      </div>
+      <a class="btn" href="https://github.com/yetone/magpie-releases/releases/latest/download/magpie-cli-android-arm64" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;">下载官方完整 Magpie（Android arm64）</a>
+      <a class="btn gray" href="https://github.com/yetone/magpie-releases/releases/latest" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;">查看官方发布页</a>
+      <a class="btn gray" href="/api/preset/export" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;">下载预设配置包</a>
+      <div class="p-sub" style="font-size:12px;line-height:1.8;">
+        预设包包含 providers.json、install-preset.sh 和 README.txt：把 providers.json 放到官方 Magpie 的 ~/.config/magpie/providers.json，或运行 install-preset.sh；然后启动官方 Magpie 即可看到同样的供应商和模型。
+      </div>
+    </div>
+  </section>
+
+  <footer>Magpie Lite · 本地 OpenAI 兼容网关<br>管理页地址：http://127.0.0.1:端口/</footer>
+</div>
+
+<div class="modal hidden" id="providerModal">
+  <div class="modal-card">
+    <h3 id="modalTitle">添加供应商</h3>
+    <div class="field"><label>预设</label><select id="fPreset"><option value="">手动填写</option></select></div>
+    <div class="field"><label>ID</label><input id="fId" placeholder="例如 deepseek"></div>
+    <div class="field"><label>名称</label><input id="fName" placeholder="显示名称"></div>
+    <div class="field"><label>Base URL</label><input id="fUrl" placeholder="https://.../v1"></div>
+    <div class="field"><label>API Key</label><input id="fKey" placeholder="留空表示不修改"></div>
+    <div class="field"><label>模型（逗号或换行分隔）</label><textarea id="fModels" placeholder="model-a, model-b"></textarea></div>
+    <div class="log-actions" style="margin:-2px 0 10px;">
+      <button class="btn gray" id="fetchModelsBtn">获取模型</button>
+      <button class="btn gray" id="testProviderBtn">测试连接</button>
+    </div>
+    <label class="checkrow"><input type="checkbox" id="fEnabled" checked> 启用</label>
+    <div class="modal-actions">
+      <button class="btn gray" id="modalCancel">取消</button>
+      <button class="btn" id="modalSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="groupModal">
+  <div class="modal-card">
+    <h3 id="gModalTitle">添加路由分组</h3>
+    <div class="field"><label>分组 ID</label><input id="gId" placeholder="例如 daily"></div>
+    <div class="field"><label>名称</label><input id="gName" placeholder="显示名称"></div>
+    <div class="field"><label>目标模型（勾选，按顺序尝试）</label><div id="gTargets"></div></div>
+    <label class="checkrow"><input type="checkbox" id="gEnabled" checked> 启用</label>
+    <div class="modal-actions">
+      <button class="btn gray" id="gCancel">取消</button>
+      <button class="btn" id="gSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+let providerData = [];
+let presets = [];
+let modelData = [];
+let groupData = [];
+let providerOriginalId = '';
+let groupOriginalId = '';
+let currentPort = 0;
+let toastTimer = null;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtSize(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function fmtNum(n) {
+  n = Number(n || 0);
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+  return String(n);
+}
+
+async function getJson(url) {
+  const r = await fetch(url, {cache: 'no-store'});
+  const t = await r.text();
+  let j = {};
+  try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+  return j;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  ['overview','providers','models','routes','usage','logs','settings','complete'].forEach(t => {
+    $('tab-' + t).classList.toggle('hidden', t !== name);
+  });
+}
+
+document.querySelectorAll('.tabs button').forEach(b => {
+  b.addEventListener('click', () => switchTab(b.dataset.tab));
+});
+
+let officialManaged = null;
+
+async function loadOfficial() {
+  try {
+    const s = await getJson('/api/official/status');
+    officialManaged = s;
+    const state = $('omState'), bar = $('omBar'), prog = $('omProgress'), err = $('omError');
+    const dl = $('omDownload'), start = $('omStart'), stop = $('omStop'), open = $('omOpen');
+    const ext = $('omExternalDownload'), extPh = $('omExternalPlaceholder');
+    const upd = $('omUpdate');
+    if ($('omVersion')) $('omVersion').textContent = '内置 ' + (s.bundledVersion || '-') + ' · 当前 ' + (s.version || '-');
+    if (upd) upd.style.display = s.downloading ? 'none' : '';
+    const bundled = !!s.bundled;
+    const url = s.officialDownloadUrl || '';
+    const pct = s.total > 0 ? Math.min(100, Math.round(s.downloaded * 100 / s.total)) : 0;
+    bar.style.width = pct + '%';
+    dl.style.display = 'none';
+    if (bundled) {
+      ext.textContent = '下载最新完整版（浏览器打开）';
+      if (url) { ext.style.display = 'block'; ext.href = url; extPh.style.display = 'none'; }
+      else { ext.style.display = 'none'; extPh.style.display = 'none'; }
+      if (s.downloading) {
+        state.textContent = '正在下载官方 Magpie…';
+        prog.textContent = fmtSize(s.downloaded) + ' / ' + (s.total ? fmtSize(s.total) : '未知') + ' (' + pct + '%)';
+        start.style.display = 'none'; stop.style.display = 'none'; open.style.display = 'none';
+      } else if (!s.installed) {
+        state.textContent = '未下载官方完整版';
+        prog.textContent = '';
+        start.style.display = 'none'; stop.style.display = 'none'; open.style.display = 'none';
+      } else if (!s.running) {
+        state.textContent = '官方完整版已内置（免 Root），未启动';
+        prog.textContent = '已内置 ' + fmtSize(s.binarySize || s.total);
+        start.style.display = ''; stop.style.display = 'none'; open.style.display = 'none';
+      } else {
+        state.textContent = '官方完整版运行中';
+        prog.textContent = '网关 ' + s.gateway + ' · 网页 3431';
+        start.style.display = ''; stop.style.display = ''; open.style.display = '';
+        open.href = s.webUrl;
+      }
+    } else {
+      // 轻量版：下载入口是浏览器跳转链接（先预留位置）
+      state.textContent = s.running ? '官方完整版运行中' : '轻量版（不含官方二进制）';
+      prog.textContent = s.running ? ('网关 ' + s.gateway + ' · 网页 3431') : '';
+      if (url) { ext.style.display = 'block'; ext.href = url; extPh.style.display = 'none'; }
+      else { ext.style.display = 'none'; extPh.style.display = 'block'; }
+      start.style.display = s.installed ? '' : 'none';
+      stop.style.display = s.running ? '' : 'none';
+      open.style.display = s.running ? '' : 'none';
+      if (s.running) open.href = s.webUrl;
+    }
+    err.textContent = s.error || '';
+    $('omGateway').textContent = s.gateway || 'http://127.0.0.1:3599/v1';
+    $('omDesc').textContent = bundled
+      ? '内置版已包含官方 Magpie（免 Root）。点“启动 / 重启并同步配置”，会自动写入当前供应商/模型配置并打开官方网页；更新可点下方“下载最新完整版”下载新 APK 覆盖安装，或使用 Root/Shizuku 更新按钮。'
+      : '轻量版不内置官方二进制；点下方“下载完整版”会跳转浏览器下载。Magpie Lite 本身不需要 Root。';
+    $('omNotePrefix').textContent = bundled ? '内置版免 Root 启动；' : '轻量版不内置官方二进制；';
+  } catch (e) {}
+}
+
+async function loadStatus() {
+  try {
+    const s = await getJson('/api/status');
+    currentPort = s.port;
+    $('apiAddr').textContent = 'http://127.0.0.1:' + s.port + '/v1';
+    $('stateText').textContent = s.running ? '运行中' : '已停止';
+    $('stateText').style.color = s.running ? '#0D8A62' : '#8A93A6';
+    $('statReq').textContent = s.requests;
+    $('statModels').textContent = s.models;
+    $('statProviders').textContent = s.providers;
+    $('statLog').textContent = fmtSize(s.logSize);
+    const chips = [['开机自启', s.autoStart], ['自动拉起', s.autoRestart], ['隐藏后台', s.hideBackground], ['用户已关闭', s.userStopped]];
+    $('chips').innerHTML = chips.map(([name, on]) =>
+      `<span class="chip ${on ? 'on' : ''}">${name}: ${on ? '开' : '关'}</span>`).join('');
+    const officialBtn = $('officialBtn');
+    const officialNote = $('officialNote');
+    if (officialBtn) {
+      if (s.officialRunning) {
+        officialBtn.style.display = 'block';
+        officialBtn.href = s.officialWebUrl || 'http://127.0.0.1:3430/';
+        officialNote.textContent = '检测到官方 Magpie 正在运行（3430）';
+      } else {
+        officialBtn.style.display = 'none';
+        officialNote.textContent = '未检测到官方 Magpie（3430 未开放）；可等待看门狗重启，或使用下面的下载/预设。';
+      }
+    }
+    if (document.activeElement !== $('sPort')) $('sPort').value = s.port;
+    $('sAutoStart').checked = !!s.autoStart;
+    $('sAutoRestart').checked = !!s.autoRestart;
+    $('sHide').checked = !!s.hideBackground;
+    if (document.activeElement !== $('sOfficialKey')) $('sOfficialKey').value = s.officialWebKey || '';
+    if (document.activeElement !== $('sDownloadUrl')) $('sDownloadUrl').value = s.officialDownloadUrl || '';
+  } catch (e) {
+    $('stateText').textContent = '无法获取状态';
+  }
+}
+
+function renderProviders() {
+  const q = $('providerSearch').value.trim().toLowerCase();
+  const list = providerData.filter(p => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.baseUrl.toLowerCase().includes(q));
+  if (!list.length) {
+    $('providerList').innerHTML = q ? '<div class="card empty">没有匹配的供应商</div>' : '<div class="card empty">还没有供应商，点右上角「添加」</div>';
+    return;
+  }
+  $('providerList').innerHTML = list.map(p => `
+    <div class="provider">
+      <label class="switch" title="启用/停用">
+        <input type="checkbox" ${p.enabled ? 'checked' : ''} data-id="${escapeHtml(p.id)}">
+        <span class="slider"></span>
+      </label>
+      <div class="p-main">
+        <div class="p-name">${escapeHtml(p.name)}</div>
+        <div class="p-sub">${escapeHtml(p.baseUrl)} · ${p.models.length} 个模型${p.enabled ? '' : ' · 已停用'}${p.apiKey ? '' : ' · 未填写 API Key'}</div>
+        <div class="models">${p.models.map(m => `<span class="model" data-copy="${escapeHtml(p.id)}/${escapeHtml(m)}">${escapeHtml(m)}</span>`).join('')}</div>
+        <div class="p-actions">
+          <button class="mini" data-edit="${escapeHtml(p.id)}">编辑</button>
+          <button class="mini danger" data-del="${escapeHtml(p.id)}">删除</button>
+        </div>
+      </div>
+    </div>`).join('');
+  $('providerList').querySelectorAll('input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', async () => {
+      const id = cb.dataset.id;
+      try {
+        const r = await fetch('/api/provider/toggle', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'id=' + encodeURIComponent(id) + '&enabled=' + (cb.checked ? 'true' : 'false')});
+        const j = await r.json();
+        if (!r.ok) { toast((j.error && j.error.message) || '修改失败'); return; }
+        toast(cb.checked ? '已启用 ' + id : '已停用 ' + id);
+        await loadProviders(); await loadModels(); await loadStatus();
+      } catch (e) { toast('修改失败'); }
+    });
+  });
+  $('providerList').querySelectorAll('.model').forEach(el => {
+    el.addEventListener('click', () => copyText(el.dataset.copy));
+  });
+  $('providerList').querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = providerData.find(x => x.id === btn.dataset.edit);
+      if (p) openProviderModal(p);
+    });
+  });
+  $('providerList').querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.del;
+      if (!confirm('确定删除供应商 ' + id + ' 吗？')) return;
+      try {
+        const r = await fetch('/api/provider/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:id})});
+        const j = await r.json();
+        if (!r.ok) { toast((j.error && j.error.message) || '删除失败'); return; }
+        toast('已删除 ' + id);
+        await loadProviders(); await loadModels(); await loadStatus();
+      } catch (e) { toast('删除失败'); }
+    });
+  });
+}
+
+async function loadPresets() {
+  try {
+    presets = await getJson('/api/presets');
+    const sel = $('fPreset');
+    if (sel) {
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">手动填写</option>' + presets.map(p =>
+        `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+      sel.value = cur || '';
+    }
+  } catch (e) {}
+}
+
+async function loadProviders() {
+  try {
+    providerData = await getJson('/api/providers');
+    renderProviders();
+  } catch (e) {
+    $('providerList').innerHTML = '<div class="card empty">加载失败</div>';
+  }
+}
+
+function openProviderModal(p) {
+  providerOriginalId = p ? p.id : '';
+  $('modalTitle').textContent = p ? '编辑供应商' : '添加供应商';
+  if ($('fPreset')) $('fPreset').value = '';
+  $('fId').value = p ? p.id : '';
+  $('fName').value = p ? p.name : '';
+  $('fUrl').value = p ? p.baseUrl : '';
+  $('fKey').value = '';
+  $('fKey').placeholder = p ? (p.apiKey ? '留空表示不修改' : '填写 API Key') : 'sk-...';
+  $('fModels').value = p ? p.models.join('\n') : '';
+  $('fEnabled').checked = p ? p.enabled : true;
+  $('providerModal').classList.remove('hidden');
+}
+
+async function fetchProviderModels() {
+  const baseUrl = $('fUrl').value.trim();
+  if (!baseUrl) { toast('先填写 Base URL'); return; }
+  $('fetchModelsBtn').textContent = '获取中…';
+  try {
+    const r = await fetch('/api/provider/fetch-models', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: providerOriginalId, baseUrl: baseUrl, apiKey: $('fKey').value.trim()})
+    });
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '获取失败'); return; }
+    const models = j.models || [];
+    $('fModels').value = models.join('\n');
+    toast('获取到 ' + models.length + ' 个模型');
+  } catch (e) { toast('获取失败'); }
+  $('fetchModelsBtn').textContent = '获取模型';
+}
+
+async function testProvider() {
+  const baseUrl = $('fUrl').value.trim();
+  if (!baseUrl) { toast('先填写 Base URL'); return; }
+  $('testProviderBtn').textContent = '测试中…';
+  try {
+    const r = await fetch('/api/provider/test', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: providerOriginalId, baseUrl: baseUrl, apiKey: $('fKey').value.trim()})
+    });
+    const j = await r.json();
+    if (j.ok) toast('连接成功 · ' + j.models + ' 个模型 · ' + j.ms + 'ms');
+    else toast('连接失败: ' + (j.error || '未知错误'));
+  } catch (e) { toast('测试失败'); }
+  $('testProviderBtn').textContent = '测试连接';
+}
+
+function renderGroups() {
+  const q = $('groupSearch').value.trim().toLowerCase();
+  const list = groupData.filter(g => !q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q));
+  if (!list.length) {
+    $('groupList').innerHTML = '<div class="card empty">还没有路由分组</div>';
+    return;
+  }
+  $('groupList').innerHTML = list.map(g => `
+    <div class="provider" style="display:block;">
+      <div class="p-name">${escapeHtml(g.name)} <span class="p-sub" style="font-weight:400;">group/${escapeHtml(g.id)}</span></div>
+      <div class="p-sub">${g.enabled ? '已启用' : '已停用'} · ${g.targets.length} 个目标</div>
+      <div class="models">${g.targets.map(t => `<span class="model" data-copy="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join('')}</div>
+      <div class="p-actions">
+        <button class="mini" data-edit-group="${escapeHtml(g.id)}">编辑</button>
+        <button class="mini danger" data-del-group="${escapeHtml(g.id)}">删除</button>
+      </div>
+    </div>`).join('');
+  $('groupList').querySelectorAll('.model').forEach(el => el.addEventListener('click', () => copyText(el.dataset.copy)));
+  $('groupList').querySelectorAll('[data-edit-group]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const g = groupData.find(x => x.id === btn.dataset.editGroup);
+      if (g) openGroupModal(g);
+    });
+  });
+  $('groupList').querySelectorAll('[data-del-group]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.delGroup;
+      if (!confirm('确定删除路由分组 ' + id + ' 吗？')) return;
+      try {
+        const r = await fetch('/api/group/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:id})});
+        const j = await r.json();
+        if (!r.ok) { toast((j.error && j.error.message) || '删除失败'); return; }
+        toast('已删除分组 ' + id);
+        await loadGroups(); await loadModels();
+      } catch (e) { toast('删除失败'); }
+    });
+  });
+}
+
+async function loadGroups() {
+  try {
+    groupData = await getJson('/api/groups');
+    renderGroups();
+  } catch (e) {
+    $('groupList').innerHTML = '<div class="card empty">加载失败</div>';
+  }
+}
+
+function openGroupModal(g) {
+  groupOriginalId = g ? g.id : '';
+  $('gModalTitle').textContent = g ? '编辑路由分组' : '添加路由分组';
+  $('gId').value = g ? g.id : '';
+  $('gName').value = g ? g.name : '';
+  $('gEnabled').checked = g ? g.enabled : true;
+  const selected = g ? g.targets : [];
+  const targets = modelData.filter(m => m.owned_by !== 'auto' && m.owned_by !== 'group');
+  $('gTargets').innerHTML = targets.length ? targets.map(m =>
+    `<label class="target-item"><input type="checkbox" value="${escapeHtml(m.id)}" ${selected.includes(m.id) ? 'checked' : ''}> ${escapeHtml(m.id)}</label>`).join('')
+    : '<div class="empty">没有可选模型，请先添加供应商</div>';
+  $('groupModal').classList.remove('hidden');
+}
+
+async function loadModels() {
+  try {
+    const d = await getJson('/v1/models');
+    modelData = d.data || [];
+    renderModels();
+  } catch (e) {
+    $('modelList').innerHTML = '<div class="empty">加载失败</div>';
+  }
+}
+
+function renderModels() {
+  const q = $('modelSearch').value.trim().toLowerCase();
+  const list = modelData.filter(m => !q || m.id.toLowerCase().includes(q));
+  if (!list.length) {
+    $('modelList').innerHTML = '<div class="empty">没有匹配的模型</div>';
+    return;
+  }
+  $('modelList').innerHTML = list.map(m => `
+    <div class="model-item" data-copy="${escapeHtml(m.id)}">
+      <span>${escapeHtml(m.id)}</span>
+      <span class="tag">${m.owned_by === 'auto' ? '自动' : (m.owned_by === 'group' ? '路由组' : escapeHtml(m.owned_by))}</span>
+    </div>`).join('');
+  $('modelList').querySelectorAll('.model-item').forEach(el => el.addEventListener('click', () => copyText(el.dataset.copy)));
+}
+
+function usageHtmlMap(obj) {
+  const entries = Object.entries(obj || {}).sort((a, b) => (b[1].requests || 0) - (a[1].requests || 0));
+  if (!entries.length) return '<div class="empty">暂无数据</div>';
+  return entries.map(([name, s]) => {
+    const total = (s.promptTokens || 0) + (s.completionTokens || 0);
+    return `<div class="usage-row"><span class="usage-name">${escapeHtml(name)}</span><span class="usage-val">${s.requests || 0} 次 · 成功 ${s.success || 0} · 失败 ${s.errors || 0} · ${fmtNum(total)} tok</span></div>`;
+  }).join('');
+}
+
+async function loadUsage() {
+  try {
+    const d = await getJson('/api/usage');
+    const t = d.total || {};
+    $('uReq').textContent = t.requests || 0;
+    $('uOk').textContent = t.success || 0;
+    $('uErr').textContent = t.errors || 0;
+    $('uTok').textContent = fmtNum((t.promptTokens || 0) + (t.completionTokens || 0));
+    $('usageProviders').innerHTML = usageHtmlMap(d.providers);
+    $('usageModels').innerHTML = usageHtmlMap(d.models);
+  } catch (e) {}
+}
+
+async function loadLogs() {
+  try {
+    const d = await getJson('/api/logs');
+    $('logSize').textContent = '当前日志 ' + fmtSize(d.size);
+    $('logText').textContent = d.text && d.text.trim() ? d.text : '暂无日志';
+  } catch (e) {
+    $('logText').textContent = '加载失败';
+  }
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('已复制: ' + text);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('已复制: ' + text); }
+    catch (e2) { toast('复制失败'); }
+    document.body.removeChild(ta);
+  }
+}
+
+async function refreshAll() {
+  await Promise.all([loadStatus(), loadPresets(), loadProviders(), loadModels(), loadGroups(), loadUsage(), loadLogs(), loadOfficial()]);
+}
+
+$('omCopyGateway').addEventListener('click', () => copyText($('omGateway').textContent));
+$('copyBtn').addEventListener('click', () => copyText($('apiAddr').textContent));
+$('refreshBtn').addEventListener('click', async () => { await refreshAll(); toast('已刷新'); });
+$('providerSearch').addEventListener('input', renderProviders);
+$('modelSearch').addEventListener('input', renderModels);
+$('groupSearch').addEventListener('input', renderGroups);
+$('logRefresh').addEventListener('click', loadLogs);
+$('logClear').addEventListener('click', async () => {
+  if (!confirm('确定清理全部运行日志吗？')) return;
+  try {
+    const r = await fetch('/api/logs/clear', {method:'POST'});
+    if (!r.ok) { toast('清理失败'); return; }
+    await loadLogs(); await loadStatus(); toast('日志已清理');
+  } catch (e) { toast('清理失败'); }
+});
+
+$('fPreset').addEventListener('change', () => {
+  const id = $('fPreset').value;
+  if (!id) return;
+  const p = presets.find(x => x.id === id);
+  if (!p) return;
+  $('fId').value = p.id;
+  $('fName').value = p.name;
+  $('fUrl').value = p.baseUrl;
+  $('fKey').value = '';
+  $('fKey').placeholder = '填写你的 API Key';
+  $('fModels').value = p.models.join('\n');
+  $('fEnabled').checked = true;
+});
+$('fKey').addEventListener('input', () => {
+  if ($('fKey').value.trim()) $('fEnabled').checked = true;
+});
+$('addProviderBtn').addEventListener('click', () => openProviderModal(null));
+$('modalCancel').addEventListener('click', () => $('providerModal').classList.add('hidden'));
+$('providerModal').addEventListener('click', (e) => { if (e.target === $('providerModal')) $('providerModal').classList.add('hidden'); });
+$('fetchModelsBtn').addEventListener('click', fetchProviderModels);
+$('testProviderBtn').addEventListener('click', testProvider);
+$('modalSave').addEventListener('click', async () => {
+  const id = $('fId').value.trim();
+  const baseUrl = $('fUrl').value.trim();
+  if (!id || !baseUrl) { toast('ID 和 Base URL 不能为空'); return; }
+  const apiKey = $('fKey').value.trim();
+  const existing = providerData.find(x => x.id === providerOriginalId);
+  const isPreset = $('fPreset').value !== '' || (existing && presets.some(x => x.id === existing.id));
+  if (isPreset && !apiKey && !(existing && existing.apiKey)) { toast('请填写 API Key'); return; }
+  const models = $('fModels').value.split(/[\s,，]+/).map(x => x.trim()).filter(Boolean);
+  const payload = {originalId: providerOriginalId, id: id, name: $('fName').value.trim() || id, baseUrl: baseUrl, apiKey: apiKey, models: models, enabled: $('fEnabled').checked};
+  try {
+    const r = await fetch('/api/provider/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '保存失败'); return; }
+    $('providerModal').classList.add('hidden');
+    toast('已保存 ' + id);
+    await loadProviders(); await loadModels(); await loadStatus();
+  } catch (e) { toast('保存失败'); }
+});
+
+$('addGroupBtn').addEventListener('click', () => openGroupModal(null));
+$('gCancel').addEventListener('click', () => $('groupModal').classList.add('hidden'));
+$('groupModal').addEventListener('click', (e) => { if (e.target === $('groupModal')) $('groupModal').classList.add('hidden'); });
+$('gSave').addEventListener('click', async () => {
+  const id = $('gId').value.trim();
+  if (!id) { toast('分组 ID 不能为空'); return; }
+  const targets = Array.from($('gTargets').querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value);
+  if (!targets.length) { toast('至少选择一个目标模型'); return; }
+  const payload = {originalId: groupOriginalId, id: id, name: $('gName').value.trim() || id, targets: targets, enabled: $('gEnabled').checked};
+  try {
+    const r = await fetch('/api/group/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '保存失败'); return; }
+    $('groupModal').classList.add('hidden');
+    toast('已保存分组 ' + id);
+    await loadGroups(); await loadModels();
+  } catch (e) { toast('保存失败'); }
+});
+
+$('usageClear').addEventListener('click', async () => {
+  if (!confirm('确定清空用量统计吗？')) return;
+  try {
+    await fetch('/api/usage/clear', {method:'POST'});
+    await loadUsage();
+    toast('用量统计已清空');
+  } catch (e) { toast('清空失败'); }
+});
+
+$('settingsSave').addEventListener('click', async () => {
+  const port = parseInt($('sPort').value, 10);
+  if (!port || port < 1 || port > 65535) { toast('端口不合法'); return; }
+  const payload = {port: port, autoStart: $('sAutoStart').checked, autoRestart: $('sAutoRestart').checked, hideBackground: $('sHide').checked, officialWebKey: $('sOfficialKey').value.trim(), officialDownloadUrl: $('sDownloadUrl').value.trim()};
+  try {
+    const r = await fetch('/api/settings/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '保存失败'); return; }
+    toast('设置已保存');
+    if (port !== currentPort) {
+      setTimeout(() => { location.href = 'http://127.0.0.1:' + port + '/'; }, 900);
+    } else {
+      await loadStatus();
+    }
+  } catch (e) { toast('保存失败'); }
+});
+
+$('backupExport').addEventListener('click', async () => {
+  try {
+    const d = await getJson('/api/backup/export');
+    const blob = new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'magpie-lite-backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('已导出备份');
+  } catch (e) { toast('导出失败'); }
+});
+
+$('backupImport').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const r = await fetch('/api/backup/import', {method:'POST', headers:{'Content-Type':'application/json'}, body:text});
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '导入失败'); return; }
+    toast('已导入 ' + j.providers + ' 个供应商、' + j.groups + ' 个分组');
+    await refreshAll();
+  } catch (err) { toast('导入失败'); }
+  e.target.value = '';
+});
+
+$('omExternalPlaceholder').addEventListener('click', () => {
+  toast('完整版下载链接还没配置，预留位置');
+});
+$('omUpdate').addEventListener('click', async () => {
+  if (!confirm('更新官方最新版？会下载约 100MB 官方二进制，需要 Root 或 Shizuku（rish）。')) return;
+  const btn = $('omUpdate');
+  btn.disabled = true; btn.textContent = '更新中…';
+  try {
+    const r = await fetch('/api/official/update', {method:'POST'});
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '更新启动失败'); }
+    else { toast('开始更新官方最新版'); await loadOfficial(); }
+  } catch (e) { toast('更新启动失败'); }
+  btn.disabled = false; btn.textContent = '更新官方最新版（Root / Shizuku）';
+});
+$('omDownload').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/official/install', {method:'POST'});
+    const j = await r.json();
+    if (!r.ok) { toast((j.error && j.error.message) || '下载启动失败'); return; }
+    toast('开始下载官方完整版');
+    await loadOfficial();
+  } catch (e) { toast('下载启动失败'); }
+});
+$('omStart').addEventListener('click', async () => {
+  const btn = $('omStart');
+  btn.disabled = true; btn.textContent = '启动中…';
+  try {
+    const r = await fetch('/api/official/start', {method:'POST'});
+    const j = await r.json();
+    if (!j.ok) { toast(j.error || '启动失败'); }
+    else {
+      toast('官方完整版已启动');
+      if (j.webUrl) window.open(j.webUrl, '_blank');
+    }
+    await loadOfficial();
+  } catch (e) { toast('启动失败'); }
+  btn.disabled = false; btn.textContent = '启动 / 重启并同步配置';
+});
+$('omStop').addEventListener('click', async () => {
+  try {
+    await fetch('/api/official/stop', {method:'POST'});
+    await loadOfficial();
+    toast('已停止官方完整版');
+  } catch (e) { toast('停止失败'); }
+});
+
+const tabParams = new URLSearchParams(location.search);
+if (tabParams.get('tab')) switchTab(tabParams.get('tab'));
+refreshAll();
+setInterval(() => {
+  loadOfficial();
+}, 2000);
+setInterval(() => {
+  loadStatus();
+  if (!$('tab-logs').classList.contains('hidden')) loadLogs();
+  if (!$('tab-usage').classList.contains('hidden')) loadUsage();
+}, 5000);
+</script>
+</body>
+</html>

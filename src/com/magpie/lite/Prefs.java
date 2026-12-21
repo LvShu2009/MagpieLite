@@ -1,0 +1,146 @@
+package com.magpie.lite;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public class Prefs {
+    private static final String NAME = "magpie_lite";
+
+    public static SharedPreferences sp(Context c) {
+        return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
+    }
+
+    public static int port(Context c) {
+        return sp(c).getInt("port", 3499);
+    }
+
+    public static void setPort(Context c, int p) {
+        sp(c).edit().putInt("port", p).apply();
+    }
+
+    public static boolean autoStart(Context c) {
+        return sp(c).getBoolean("auto_start", false);
+    }
+
+    public static void setAutoStart(Context c, boolean v) {
+        sp(c).edit().putBoolean("auto_start", v).apply();
+    }
+
+    public static boolean autoRestart(Context c) {
+        return sp(c).getBoolean("auto_restart", false);
+    }
+
+    public static void setAutoRestart(Context c, boolean v) {
+        sp(c).edit().putBoolean("auto_restart", v).apply();
+    }
+
+    public static boolean hideBackground(Context c) {
+        return sp(c).getBoolean("hide_background", false);
+    }
+
+    public static void setHideBackground(Context c, boolean v) {
+        sp(c).edit().putBoolean("hide_background", v).apply();
+    }
+
+    public static boolean glassEnabled(Context c) {
+        return sp(c).getBoolean("glass_enabled", true);
+    }
+
+    public static void setGlassEnabled(Context c, boolean v) {
+        sp(c).edit().putBoolean("glass_enabled", v).apply();
+    }
+
+    public static int glassBlur(Context c) {
+        return sp(c).getInt("glass_blur", 22);
+    }
+
+    public static void setGlassBlur(Context c, int v) {
+        sp(c).edit().putInt("glass_blur", v).apply();
+    }
+
+    public static int glassOpacity(Context c) {
+        return sp(c).getInt("glass_opacity", 55);
+    }
+
+    public static void setGlassOpacity(Context c, int v) {
+        sp(c).edit().putInt("glass_opacity", v).apply();
+    }
+
+    public static final String DEFAULT_OFFICIAL_DOWNLOAD_URL = "https://share.feijipan.com/s/uuh7vLhO";
+
+    public static boolean officialUseDownloaded(Context c) {
+        return sp(c).getBoolean("official_use_downloaded", false);
+    }
+
+    public static void setOfficialUseDownloaded(Context c, boolean use) {
+        sp(c).edit().putBoolean("official_use_downloaded", use).apply();
+    }
+
+    public static String officialDownloadedVersion(Context c) {
+        return sp(c).getString("official_downloaded_version", "");
+    }
+
+    public static void setOfficialDownloadedVersion(Context c, String version) {
+        sp(c).edit().putString("official_downloaded_version", version == null ? "" : version).apply();
+    }
+
+    public static String officialDownloadUrl(Context c) {
+        String s = sp(c).getString("official_download_url", "");
+        if (s == null || s.trim().isEmpty()) return DEFAULT_OFFICIAL_DOWNLOAD_URL;
+        return s.trim();
+    }
+
+    public static void setOfficialDownloadUrl(Context c, String url) {
+        sp(c).edit().putString("official_download_url", url == null ? "" : url.trim()).apply();
+    }
+
+    public static String officialManagedWebKey(Context c) {
+        return sp(c).getString("official_managed_web_key", "");
+    }
+
+    public static void setOfficialManagedWebKey(Context c, String key) {
+        sp(c).edit().putString("official_managed_web_key", key == null ? "" : key).apply();
+    }
+
+    public static String officialWebKey(Context c) {
+        return sp(c).getString("official_web_key", "");
+    }
+
+    public static void setOfficialWebKey(Context c, String key) {
+        sp(c).edit().putString("official_web_key", key == null ? "" : key).apply();
+    }
+
+    public static String groupsJson(Context c) {
+        String s = sp(c).getString("groups_json", null);
+        if (s == null || s.trim().isEmpty()) {
+            s = "[]";
+            sp(c).edit().putString("groups_json", s).apply();
+        }
+        return s;
+    }
+
+    public static void setGroupsJson(Context c, String s) {
+        sp(c).edit().putString("groups_json", s).apply();
+    }
+
+    public static boolean isUserStopped(Context c) {
+        return sp(c).getBoolean("user_stopped", false);
+    }
+
+    public static void setUserStopped(Context c, boolean v) {
+        sp(c).edit().putBoolean("user_stopped", v).apply();
+    }
+
+    public static String providersJson(Context c) {
+        String s = sp(c).getString("providers_json", null);
+        if (s == null || s.trim().isEmpty()) {
+            s = Providers.defaultJson();
+            sp(c).edit().putString("providers_json", s).apply();
+        }
+        return s;
+    }
+
+    public static void setProvidersJson(Context c, String s) {
+        sp(c).edit().putString("providers_json", s).apply();
+    }
+}

@@ -1,0 +1,22 @@
+# Build output
+build/
+dist/
+classes/
+dexout/
+gen/
+*.idsig
+*.part
+*.tmp
+
+# Official Magpie binary (download with scripts/fetch-official.sh)
+lib/
+*.so
+
+# Private signing material
+*.keystore
+*.jks
+keystore.properties
+
+# Local caches
+.DS_Store
+.dl*/
