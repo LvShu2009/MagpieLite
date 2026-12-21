@@ -66,7 +66,8 @@ public class Prefs {
         sp(c).edit().putInt("glass_opacity", v).apply();
     }
 
-    public static final String DEFAULT_OFFICIAL_DOWNLOAD_URL = "https://share.feijipan.com/s/uuh7vLhO";
+    public static final String DEFAULT_OFFICIAL_DOWNLOAD_URL =
+            "https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk";
 
     public static boolean officialUseDownloaded(Context c) {
         return sp(c).getBoolean("official_use_downloaded", false);
