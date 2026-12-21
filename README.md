@@ -8,18 +8,19 @@ Magpie Lite 只监听本机 `127.0.0.1`，提供网页管理、供应商管理�
 
 ## 下载
 
-当前成品放在 `/storage/emulated/0/LvShu/apks/`（后续会放到 GitHub Releases）：
+成品在 [Releases](https://github.com/LvShu2009/MagpieLite/releases/latest)（手机上也同步放在 `/storage/emulated/0/LvShu/apks/`）：
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
 | `MagpieLite.apk` | 约 44 MB | 完整版：内置官方 Magpie 0.1.7041，免 Root 启动官方完整版 |
 | `MagpieLite-slim.apk` | 约 221 KB | 轻量版：不内置官方二进制，完整版下载入口跳转浏览器 |
 
-完整版下载（飞猪网盘，轻量版页面也使用此链接）：
+直接下载：
 
-```
-https://share.feijipan.com/s/uuh7vLhO
-```
+- 完整版：`https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk`
+- 轻量版：`https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite-slim.apk`
+
+轻量版的“下载完整版（浏览器打开）”默认就指向上面的完整版地址。
 
 ## 主要功能
 
@@ -83,6 +84,12 @@ export MAGPIE_KEY_PASS=your-key-password
 仓库**不包含**签名 keystore、API Key 或用户私人配置。`scripts/fetch-official.sh` 默认固定下载官方 0.1.7041 的 Android arm64，并校验 SHA-256；如官方更新，请同时修改脚本里的版本/SHA 和 `OfficialMagpie.java` 里的 `VERSION` 常量。
 
 如需使用 GitHub Releases 发布，直接把 `dist/` 下两个 APK 作为 release assets 即可。
+
+## 相关插件
+
+- [`dsh-magpie-forward`](https://github.com/LvShu2009/dsh-magpie-forward)：给 DSH 用的固定入口
+  `127.0.0.1:3425` 转发到你自己的 Magpie 网关，带看门狗自动重启。
+- 已提交到 [awesome-dsh-mobile-plugins#29](https://github.com/WSK-build/awesome-dsh-mobile-plugins/pull/29)。
 
 ## 已知限制
 
