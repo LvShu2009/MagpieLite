@@ -1,6 +1,15 @@
 package com.magpie.lite;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.drawable.ColorDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -111,6 +120,81 @@ public class Ui {
         et.setHintTextColor(0x8844506A);
         et.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
         et.setTextSize(15);
+    }
+
+    /** 统一的玻璃弹窗：标题 + 正文 + 两个按钮，整体风格和主界面一致。 */
+    public static void showGlassConfirm(Activity a, String title, String message,
+                                        String positive, final Runnable onPositive) {
+        if (a == null || a.isFinishing()) return;
+        final Dialog dialog = new Dialog(a);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        FrameLayout root = new FrameLayout(a);
+        root.setPadding(dp(a, 20), dp(a, 20), dp(a, 20), dp(a, 20));
+
+        GlassCard panel = new GlassCard(a);
+        panel.setPadding(dp(a, 20), dp(a, 18), dp(a, 20), dp(a, 18));
+        root.addView(panel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(box);
+
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(19);
+        t.setTextColor(0xFF142033);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        box.addView(t);
+
+        TextView m = new TextView(a);
+        m.setText(message);
+        m.setTextSize(13);
+        m.setTextColor(0xFF3B4358);
+        m.setPadding(0, dp(a, 8), 0, dp(a, 6));
+        box.addView(m);
+
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(a, 14), 0, 0);
+
+        GlassButton cancel = new GlassButton(a);
+        cancel.setText("取消");
+        styleButton(cancel, a);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { dialog.dismiss(); }
+        });
+
+        Button ok = new GlassButton(a);
+        ok.setText(positive);
+        styleButton(ok, a);
+        ok.setTextColor(0xFF2563EB);
+        ok.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        ok.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dialog.dismiss();
+                if (onPositive != null) onPositive.run();
+            }
+        });
+
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        l1.rightMargin = dp(a, 6);
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        l2.leftMargin = dp(a, 6);
+        row.addView(cancel, l1);
+        row.addView(ok, l2);
+        box.addView(row);
+
+        dialog.setContentView(root);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setDimAmount(0.18f);
+        }
+        dialog.show();
+        GlassRegistry.invalidateAll();
     }
 
     public static void applyBackground(Activity a, ImageView bgView) {

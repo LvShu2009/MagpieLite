@@ -1,12 +1,9 @@
 package com.magpie.lite;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
@@ -179,18 +176,15 @@ public class ProvidersActivity extends Activity {
             Ui.styleButton(del, this);
             del.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    new AlertDialog.Builder(ProvidersActivity.this)
-                            .setTitle("删除供应商")
-                            .setMessage("确定删除 " + p.id + " 吗？")
-                            .setPositiveButton("删除", new DialogInterface.OnClickListener() {
-                                @Override public void onClick(DialogInterface d, int w) {
+                    Ui.showGlassConfirm(ProvidersActivity.this, "删除供应商",
+                            "确定删除 " + p.id + " 吗？", "删除",
+                            new Runnable() {
+                                @Override public void run() {
                                     list.remove(p);
                                     Providers.save(ProvidersActivity.this, list);
                                     refresh();
                                 }
-                            })
-                            .setNegativeButton("取消", null)
-                            .show();
+                            });
                 }
             });
             LinearLayout.LayoutParams e1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -221,7 +215,7 @@ public class ProvidersActivity extends Activity {
         tv.setTextColor(0xFF44506A);
         tv.setPadding(0, dp(8), 0, 0);
         form.addView(tv);
-        EditText et = new EditText(this);
+        EditText et = new GlassEditText(this);
         et.setInputType(inputType);
         et.setText(value == null ? "" : value);
         Ui.styleDialogEditText(et, this);
@@ -238,38 +232,36 @@ public class ProvidersActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
+        GlassCard panel = new GlassCard(this);
         panel.setPadding(dp(20), dp(18), dp(20), dp(18));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xF2FFFFFF, 0xD9F1F5FA});
-        bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), 0x88FFFFFF);
-        panel.setBackground(bg);
-        panel.setElevation(dp(12));
         root.addView(panel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout panelBox = new LinearLayout(this);
+        panelBox.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(panelBox);
 
         TextView title = new TextView(this);
         title.setText(isNew ? "添加供应商" : "编辑供应商");
         title.setTextSize(20);
         title.setTextColor(0xFF142033);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        panel.addView(title);
+        panelBox.addView(title);
 
         TextView hint = new TextView(this);
         hint.setText("填写上游 API 地址、密钥和模型");
         hint.setTextSize(12);
         hint.setTextColor(0xFF44506A);
         hint.setPadding(0, dp(2), 0, dp(6));
-        panel.addView(hint);
+        panelBox.addView(hint);
 
         ScrollView scroll = new ScrollView(this);
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(form);
-        panel.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int maxFormHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.46f);
+        panelBox.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, maxFormHeight));
 
         final EditText idEt = addField(form, "ID", p.id, InputType.TYPE_CLASS_TEXT);
         final EditText nameEt = addField(form, "名称", p.name, InputType.TYPE_CLASS_TEXT);
@@ -286,12 +278,14 @@ public class ProvidersActivity extends Activity {
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setPadding(0, dp(16), 0, 0);
-        Button cancel = new Button(this);
+        GlassButton cancel = new GlassButton(this);
         cancel.setText("取消");
-        Ui.styleDialogButton(cancel, this, false);
-        Button save = new Button(this);
+        Ui.styleButton(cancel, this);
+        GlassButton save = new GlassButton(this);
         save.setText("保存");
-        Ui.styleDialogButton(save, this, true);
+        Ui.styleButton(save, this);
+        save.setTextColor(0xFF2563EB);
+        save.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { dialog.dismiss(); }
         });
@@ -329,7 +323,7 @@ public class ProvidersActivity extends Activity {
         c2.leftMargin = dp(6);
         btnRow.addView(cancel, c1);
         btnRow.addView(save, c2);
-        panel.addView(btnRow);
+        panelBox.addView(btnRow);
 
         dialog.setContentView(root);
         Window w = dialog.getWindow();
@@ -337,10 +331,11 @@ public class ProvidersActivity extends Activity {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(0.35f);
+            w.setDimAmount(0.18f);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.show();
+        GlassRegistry.invalidateAll();
     }
 
     @Override

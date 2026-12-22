@@ -42,5 +42,7 @@ fi
 
 zipalign -f 4 "$BUILD/app_with_dex.apk" "$BUILD/app_aligned.apk"
 apksigner sign --ks "$MAGPIE_KEYSTORE" --ks-pass "pass:$MAGPIE_KS_PASS" \
-  --key-pass "pass:$MAGPIE_KEY_PASS" --out "$OUT" "$BUILD/app_aligned.apk"
+  --key-pass "pass:$MAGPIE_KEY_PASS" \
+  --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+  --out "$OUT" "$BUILD/app_aligned.apk"
 echo "Built: $OUT"

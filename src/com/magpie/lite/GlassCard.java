@@ -52,8 +52,8 @@ public class GlassCard extends FrameLayout {
             if (bmp != null && anchor != null && anchor.getWidth() > 0 && anchor.getHeight() > 0) {
                 int[] loc = new int[2];
                 int[] aloc = new int[2];
-                getLocationInWindow(loc);
-                anchor.getLocationInWindow(aloc);
+                getLocationOnScreen(loc);
+                anchor.getLocationOnScreen(aloc);
                 float vx = loc[0] - aloc[0];
                 float vy = loc[1] - aloc[1];
                 float scale = Math.max(anchor.getWidth() / (float) bmp.getWidth(),
