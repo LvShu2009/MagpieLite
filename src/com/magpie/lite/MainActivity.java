@@ -365,6 +365,26 @@ public class MainActivity extends Activity {
         settings.addView(opacityLabel);
         settings.addView(opacitySeek);
 
+        final TextView refractionLabel = new TextView(this);
+        refractionLabel.setTextSize(13);
+        refractionLabel.setTextColor(0xFF44506A);
+        refractionLabel.setPadding(0, dp(6), 0, 0);
+        final SeekBar refractionSeek = new SeekBar(this);
+        refractionSeek.setMax(100);
+        refractionSeek.setProgress(Prefs.glassRefraction(this));
+        refractionLabel.setText("折射强度（0=无折射）  " + Prefs.glassRefraction(this) + "%");
+        refractionSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                refractionLabel.setText("折射强度（0=无折射）  " + p + "%");
+                Prefs.setGlassRefraction(MainActivity.this, p);
+                refreshCards();
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        settings.addView(refractionLabel);
+        settings.addView(refractionSeek);
+
         LinearLayout bgRow = new LinearLayout(this);
         bgRow.setOrientation(LinearLayout.HORIZONTAL);
         bgRow.setPadding(0, dp(8), 0, 0);

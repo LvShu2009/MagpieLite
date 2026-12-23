@@ -50,27 +50,7 @@ public class GlassButton extends Button {
             Bitmap bmp = BackgroundManager.getBlurred();
             View anchor = BackgroundManager.getAnchor();
             if (bmp != null && anchor != null && anchor.getWidth() > 0 && anchor.getHeight() > 0) {
-                int[] loc = new int[2];
-                int[] aloc = new int[2];
-                getLocationOnScreen(loc);
-                anchor.getLocationOnScreen(aloc);
-                float vx = loc[0] - aloc[0];
-                float vy = loc[1] - aloc[1];
-                float scale = Math.max(anchor.getWidth() / (float) bmp.getWidth(),
-                        anchor.getHeight() / (float) bmp.getHeight());
-                float dispW = bmp.getWidth() * scale;
-                float dispH = bmp.getHeight() * scale;
-                float offX = (anchor.getWidth() - dispW) / 2f;
-                float offY = (anchor.getHeight() - dispH) / 2f;
-                float sx = (vx - offX) / scale;
-                float sy = (vy - offY) / scale;
-                float sw = w / scale;
-                float sh = h / scale;
-                int left = Math.max(0, Math.min(bmp.getWidth() - 1, Math.round(sx)));
-                int top = Math.max(0, Math.min(bmp.getHeight() - 1, Math.round(sy)));
-                int right = Math.max(left + 1, Math.min(bmp.getWidth(), Math.round(sx + sw)));
-                int bottom = Math.max(top + 1, Math.min(bmp.getHeight(), Math.round(sy + sh)));
-                canvas.drawBitmap(bmp, new Rect(left, top, right, bottom), new Rect(0, 0, w, h), bitmapPaint);
+                Ui.drawGlassBackground(canvas, this, rect, radius, bmp, anchor, bitmapPaint);
             }
             int opacity = Math.max(0, Math.min(100, Prefs.glassOpacity(getContext())));
             int alphaTop = Math.round(255 * (1f - opacity / 100f));

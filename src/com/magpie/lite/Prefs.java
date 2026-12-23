@@ -72,6 +72,14 @@ public class Prefs {
         return p.getInt("glass_opacity", 45);
     }
 
+    public static int glassRefraction(Context c) {
+        return sp(c).getInt("glass_refraction", 30);
+    }
+
+    public static void setGlassRefraction(Context c, int v) {
+        sp(c).edit().putInt("glass_refraction", Math.max(0, Math.min(100, v))).apply();
+    }
+
     public static void setGlassOpacity(Context c, int v) {
         sp(c).edit().putInt("glass_opacity", Math.max(0, Math.min(100, v)))
                 .putBoolean("glass_opacity_inverted", true).apply();

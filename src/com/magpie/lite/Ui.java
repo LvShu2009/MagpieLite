@@ -15,7 +15,12 @@ import android.widget.TextView;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -202,6 +207,70 @@ public class Ui {
     /**
      * 沉浸式状态栏/导航栏：系统栏透明，背景图延伸到状态栏下面，内容通过 inset 让出安全区。
      */
+    /** 画玻璃后面的背景：中心 1:1 对齐，折射强度只作用于边缘的环形区域。 */
+    public static void drawGlassBackground(Canvas canvas, View view, RectF rect, float radius,
+                                           Bitmap bmp, View anchor, Paint bitmapPaint) {
+        if (bmp == null || anchor == null || anchor.getWidth() <= 0 || anchor.getHeight() <= 0) return;
+        int w = Math.round(rect.width());
+        int h = Math.round(rect.height());
+        int[] loc = new int[2];
+        int[] aloc = new int[2];
+        view.getLocationOnScreen(loc);
+        anchor.getLocationOnScreen(aloc);
+        float vx = loc[0] - aloc[0];
+        float vy = loc[1] - aloc[1];
+        float scale = Math.max(anchor.getWidth() / (float) bmp.getWidth(),
+                anchor.getHeight() / (float) bmp.getHeight());
+        float dispW = bmp.getWidth() * scale;
+        float dispH = bmp.getHeight() * scale;
+        float offX = (anchor.getWidth() - dispW) / 2f;
+        float offY = (anchor.getHeight() - dispH) / 2f;
+        float sx = (vx - offX) / scale;
+        float sy = (vy - offY) / scale;
+        float sw = w / scale;
+        float sh = h / scale;
+        drawGlassCrop(canvas, bmp, sx, sy, sw, sh, rect, bitmapPaint);
+
+        int ref = Math.max(0, Math.min(100, Prefs.glassRefraction(view.getContext())));
+        if (ref <= 0) return;
+        float maxZoom = 1f + ref / 100f * 0.12f;
+        int rings = 2;
+        float thickness = Math.min(rect.width(), rect.height()) * 0.16f;
+        float cx = sx + sw / 2f;
+        float cy = sy + sh / 2f;
+        for (int i = 0; i < rings; i++) {
+            float outerInset = thickness * i / rings;
+            float innerInset = thickness * (i + 1) / rings;
+            Path band = new Path();
+            float r1 = Math.max(1f, radius - outerInset);
+            band.addRoundRect(new RectF(rect.left + outerInset, rect.top + outerInset,
+                    rect.right - outerInset, rect.bottom - outerInset), r1, r1, Path.Direction.CW);
+            Path inner = new Path();
+            float r2 = Math.max(1f, radius - innerInset);
+            inner.addRoundRect(new RectF(rect.left + innerInset, rect.top + innerInset,
+                    rect.right - innerInset, rect.bottom - innerInset), r2, r2, Path.Direction.CW);
+            band.op(inner, Path.Op.DIFFERENCE);
+            float zoom = 1f + (maxZoom - 1f) * (1f - i / (float) rings);
+            float sw2 = sw / zoom;
+            float sh2 = sh / zoom;
+            float sx2 = cx - sw2 / 2f;
+            float sy2 = cy - sh2 / 2f;
+            canvas.save();
+            canvas.clipPath(band);
+            drawGlassCrop(canvas, bmp, sx2, sy2, sw2, sh2, rect, bitmapPaint);
+            canvas.restore();
+        }
+    }
+
+    private static void drawGlassCrop(Canvas canvas, Bitmap bmp, float sx, float sy,
+                                      float sw, float sh, RectF dst, Paint paint) {
+        int left = Math.max(0, Math.min(bmp.getWidth() - 1, Math.round(sx)));
+        int top = Math.max(0, Math.min(bmp.getHeight() - 1, Math.round(sy)));
+        int right = Math.max(left + 1, Math.min(bmp.getWidth(), Math.round(sx + sw)));
+        int bottom = Math.max(top + 1, Math.min(bmp.getHeight(), Math.round(sy + sh)));
+        canvas.drawBitmap(bmp, new Rect(left, top, right, bottom), dst, paint);
+    }
+
     public static void applyImmersive(final Activity a, final View root, final View content) {
         final Window w = a.getWindow();
         if (w == null || root == null || content == null) return;
