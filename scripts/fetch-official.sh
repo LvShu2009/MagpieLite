@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${MAGPIE_VERSION:-0.1.7041}"
-SHA="${MAGPIE_SHA:-13ddb042dfb9dc585ceb0e848cb532ad8fb570bd2a721084f6deb5e8dd808aac}"
+VERSION="${MAGPIE_VERSION:-0.1.7217}"
+SHA="${MAGPIE_SHA:-c109b4d8a99c11addc8867b7960e3adfa26906ecf2c345f79af7839747ce57a0}"
 MIRROR="${MAGPIE_MIRROR:-}"
 URL="${MIRROR}https://github.com/yetone/magpie-releases/releases/download/v${VERSION}/magpie-cli-android-arm64"
 OUT="$ROOT/lib/arm64-v8a/libmagpie.so"

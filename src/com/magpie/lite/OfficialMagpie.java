@@ -34,12 +34,12 @@ public class OfficialMagpie {
     public static final int WEB_PORT = 3431;
     public static final int GATEWAY_PORT = 3599;
 
-    private static final String VERSION = "0.1.7041";
+    private static final String VERSION = "0.1.7217";
     private static final String ASSET_URL =
             "https://github.com/yetone/magpie-releases/releases/download/v" + VERSION + "/magpie-cli-android-arm64";
     private static final String BIN_NAME = "magpie-cli-android-arm64";
     private static final String EXPECTED_SHA =
-            "13ddb042dfb9dc585ceb0e848cb532ad8fb570bd2a721084f6deb5e8dd808aac";
+            "c109b4d8a99c11addc8867b7960e3adfa26906ecf2c345f79af7839747ce57a0";
     private static final String LATEST_API = "https://api.github.com/repos/yetone/magpie-releases/releases/latest";
     private static final String LATEST_API_MIRROR = "https://gh-proxy.com/" + LATEST_API;
     private static final String[] MIRRORS = {
