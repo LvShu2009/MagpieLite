@@ -260,6 +260,11 @@ public class Ui {
             drawGlassCrop(canvas, bmp, sx2, sy2, sw2, sh2, rect, bitmapPaint);
             canvas.restore();
         }
+        // 主界面的背景上盖了一层 0x14000000 的压暗层；玻璃内部也要有同样的压暗，
+        // 否则玻璃里的背景会明显比外面亮，看起来像“折射/错位”。
+        Paint dim = new Paint();
+        dim.setColor(0x14000000);
+        canvas.drawRect(rect, dim);
     }
 
     private static void drawGlassCrop(Canvas canvas, Bitmap bmp, float sx, float sy,
