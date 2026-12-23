@@ -232,36 +232,37 @@ public class Ui {
         drawGlassCrop(canvas, bmp, sx, sy, sw, sh, rect, bitmapPaint);
 
         int ref = Math.max(0, Math.min(100, Prefs.glassRefraction(view.getContext())));
-        if (ref <= 0) return;
-        float maxZoom = 1f + ref / 100f * 0.12f;
-        int rings = 2;
-        float thickness = Math.min(rect.width(), rect.height()) * 0.16f;
-        float cx = sx + sw / 2f;
-        float cy = sy + sh / 2f;
-        for (int i = 0; i < rings; i++) {
-            float outerInset = thickness * i / rings;
-            float innerInset = thickness * (i + 1) / rings;
-            Path band = new Path();
-            float r1 = Math.max(1f, radius - outerInset);
-            band.addRoundRect(new RectF(rect.left + outerInset, rect.top + outerInset,
-                    rect.right - outerInset, rect.bottom - outerInset), r1, r1, Path.Direction.CW);
-            Path inner = new Path();
-            float r2 = Math.max(1f, radius - innerInset);
-            inner.addRoundRect(new RectF(rect.left + innerInset, rect.top + innerInset,
-                    rect.right - innerInset, rect.bottom - innerInset), r2, r2, Path.Direction.CW);
-            band.op(inner, Path.Op.DIFFERENCE);
-            float zoom = 1f + (maxZoom - 1f) * (1f - i / (float) rings);
-            float sw2 = sw / zoom;
-            float sh2 = sh / zoom;
-            float sx2 = cx - sw2 / 2f;
-            float sy2 = cy - sh2 / 2f;
-            canvas.save();
-            canvas.clipPath(band);
-            drawGlassCrop(canvas, bmp, sx2, sy2, sw2, sh2, rect, bitmapPaint);
-            canvas.restore();
+        if (ref > 0) {
+            float maxZoom = 1f + ref / 100f * 0.12f;
+            int rings = 2;
+            float thickness = Math.min(rect.width(), rect.height()) * 0.16f;
+            float cx = sx + sw / 2f;
+            float cy = sy + sh / 2f;
+            for (int i = 0; i < rings; i++) {
+                float outerInset = thickness * i / rings;
+                float innerInset = thickness * (i + 1) / rings;
+                Path band = new Path();
+                float r1 = Math.max(1f, radius - outerInset);
+                band.addRoundRect(new RectF(rect.left + outerInset, rect.top + outerInset,
+                        rect.right - outerInset, rect.bottom - outerInset), r1, r1, Path.Direction.CW);
+                Path inner = new Path();
+                float r2 = Math.max(1f, radius - innerInset);
+                inner.addRoundRect(new RectF(rect.left + innerInset, rect.top + innerInset,
+                        rect.right - innerInset, rect.bottom - innerInset), r2, r2, Path.Direction.CW);
+                band.op(inner, Path.Op.DIFFERENCE);
+                float zoom = 1f + (maxZoom - 1f) * (1f - i / (float) rings);
+                float sw2 = sw / zoom;
+                float sh2 = sh / zoom;
+                float sx2 = cx - sw2 / 2f;
+                float sy2 = cy - sh2 / 2f;
+                canvas.save();
+                canvas.clipPath(band);
+                drawGlassCrop(canvas, bmp, sx2, sy2, sw2, sh2, rect, bitmapPaint);
+                canvas.restore();
+            }
         }
         // 主界面的背景上盖了一层 0x14000000 的压暗层；玻璃内部也要有同样的压暗，
-        // 否则玻璃里的背景会明显比外面亮，看起来像“折射/错位”。
+        // 否则玻璃里的背景会明显比外面亮，看起来像“折射/错位”。折射为 0 时也必须压暗。
         Paint dim = new Paint();
         dim.setColor(0x14000000);
         canvas.drawRect(rect, dim);
@@ -269,11 +270,24 @@ public class Ui {
 
     private static void drawGlassCrop(Canvas canvas, Bitmap bmp, float sx, float sy,
                                       float sw, float sh, RectF dst, Paint paint) {
-        int left = Math.max(0, Math.min(bmp.getWidth() - 1, Math.round(sx)));
-        int top = Math.max(0, Math.min(bmp.getHeight() - 1, Math.round(sy)));
-        int right = Math.max(left + 1, Math.min(bmp.getWidth(), Math.round(sx + sw)));
-        int bottom = Math.max(top + 1, Math.min(bmp.getHeight(), Math.round(sy + sh)));
-        canvas.drawBitmap(bmp, new Rect(left, top, right, bottom), dst, paint);
+        // 卡片可能被滚动/屏幕裁掉一部分。此时源矩形会被裁到图片边界，
+        // 目标矩形也必须同步裁掉对应部分；否则整张背景会被压缩进卡片，
+        // 滚动后看起来就像“折射/错位”。
+        float sL = sx, sT = sy, sR = sx + sw, sB = sy + sh;
+        float dL = dst.left, dT = dst.top, dR = dst.right, dB = dst.bottom;
+        float dw = dst.width();
+        float dh = dst.height();
+        if (sL < 0) { dL += (-sL) / sw * dw; sL = 0; }
+        if (sT < 0) { dT += (-sT) / sh * dh; sT = 0; }
+        if (sR > bmp.getWidth()) { dR -= (sR - bmp.getWidth()) / sw * dw; sR = bmp.getWidth(); }
+        if (sB > bmp.getHeight()) { dB -= (sB - bmp.getHeight()) / sh * dh; sB = bmp.getHeight(); }
+        if (sR <= sL || sB <= sT || dR <= dL || dB <= dT) return;
+        int left = Math.round(sL);
+        int top = Math.round(sT);
+        int right = Math.max(left + 1, Math.round(sR));
+        int bottom = Math.max(top + 1, Math.round(sB));
+        canvas.drawBitmap(bmp, new Rect(left, top, right, bottom),
+                new RectF(dL, dT, dR, dB), paint);
     }
 
     public static void applyImmersive(final Activity a, final View root, final View content) {
