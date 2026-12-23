@@ -103,6 +103,7 @@ public class LogsActivity extends Activity {
 
         setContentView(root);
         Ui.applyBackground(this, bgView);
+        Ui.applyImmersive(this, root, content);
         refresh();
     }
 

@@ -109,6 +109,7 @@ public class ProvidersActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         Ui.applyBackground(this, bgView);
+        Ui.applyImmersive(this, root, content);
 
         list = Providers.load(this);
         refresh();

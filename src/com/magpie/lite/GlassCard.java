@@ -73,7 +73,7 @@ public class GlassCard extends FrameLayout {
                 canvas.drawBitmap(bmp, new Rect(left, top, right, bottom), new Rect(0, 0, w, h), bitmapPaint);
             }
             int opacity = Math.max(0, Math.min(100, Prefs.glassOpacity(getContext())));
-            int alphaTop = Math.round(255 * (opacity / 100f));
+            int alphaTop = Math.round(255 * (1f - opacity / 100f));
             int alphaBottom = Math.round(alphaTop * 0.72f);
             LinearGradient lg = new LinearGradient(0, 0, w, h,
                     new int[]{Color.argb(alphaTop, 255, 255, 255), Color.argb(alphaBottom, 241, 245, 250)},

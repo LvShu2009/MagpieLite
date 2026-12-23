@@ -329,10 +329,10 @@ public class MainActivity extends Activity {
         final SeekBar blurSeek = new SeekBar(this);
         blurSeek.setMax(40);
         blurSeek.setProgress(Prefs.glassBlur(this));
-        blurLabel.setText("模糊强度  " + Prefs.glassBlur(this));
+        blurLabel.setText("模糊强度（0=最清晰）  " + Prefs.glassBlur(this));
         blurSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                blurLabel.setText("模糊强度  " + p);
+                blurLabel.setText("模糊强度（0=最清晰）  " + p);
                 Prefs.setGlassBlur(MainActivity.this, p);
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
@@ -352,10 +352,10 @@ public class MainActivity extends Activity {
         final SeekBar opacitySeek = new SeekBar(this);
         opacitySeek.setMax(100);
         opacitySeek.setProgress(Prefs.glassOpacity(this));
-        opacityLabel.setText("玻璃透明度  " + Prefs.glassOpacity(this) + "%");
+        opacityLabel.setText("玻璃透明度（越高越透明）  " + Prefs.glassOpacity(this) + "%");
         opacitySeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                opacityLabel.setText("玻璃透明度  " + p + "%");
+                opacityLabel.setText("玻璃透明度（越高越透明）  " + p + "%");
                 Prefs.setGlassOpacity(MainActivity.this, p);
                 refreshCards();
             }
@@ -428,6 +428,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         Ui.applyBackground(this, bgView);
+        Ui.applyImmersive(this, root, content);
 
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

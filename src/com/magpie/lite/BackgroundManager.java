@@ -37,11 +37,17 @@ public class BackgroundManager {
             opts.inSampleSize = sample;
             original = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
             if (original != null) {
-                int bw = 320;
-                int bh = Math.max(1, Math.round(original.getHeight() * (bw / (float) original.getWidth())));
-                Bitmap small = Bitmap.createScaledBitmap(original, bw, bh, true);
-                int radius = Math.max(1, Math.round(Prefs.glassBlur(c) * 0.28f));
-                blurred = boxBlur(small, radius, 3);
+                int blur = Prefs.glassBlur(c);
+                if (blur <= 0) {
+                    // 模糊为 0 时直接用原图采样，避免 320px 缩略图造成的“还是糊”。
+                    blurred = original;
+                } else {
+                    int bw = 320;
+                    int bh = Math.max(1, Math.round(original.getHeight() * (bw / (float) original.getWidth())));
+                    Bitmap small = Bitmap.createScaledBitmap(original, bw, bh, true);
+                    int radius = Math.max(1, Math.round(blur * 0.28f));
+                    blurred = boxBlur(small, radius, 3);
+                }
             }
         } catch (Exception ignored) {
             original = null;

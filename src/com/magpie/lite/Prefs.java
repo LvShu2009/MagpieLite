@@ -59,11 +59,22 @@ public class Prefs {
     }
 
     public static int glassOpacity(Context c) {
-        return sp(c).getInt("glass_opacity", 55);
+        android.content.SharedPreferences p = sp(c);
+        if (!p.getBoolean("glass_opacity_inverted", false)) {
+            // 旧版滑块实际是“白色蒙版浓度”：0 最透明、100 最白。
+            // 迁移为真正的“透明度”：0 最白、100 最透明，保持原来的观感。
+            int old = p.getInt("glass_opacity", 55);
+            int migrated = Math.max(0, Math.min(100, 100 - old));
+            p.edit().putInt("glass_opacity", migrated)
+                    .putBoolean("glass_opacity_inverted", true).apply();
+            return migrated;
+        }
+        return p.getInt("glass_opacity", 45);
     }
 
     public static void setGlassOpacity(Context c, int v) {
-        sp(c).edit().putInt("glass_opacity", v).apply();
+        sp(c).edit().putInt("glass_opacity", Math.max(0, Math.min(100, v)))
+                .putBoolean("glass_opacity_inverted", true).apply();
     }
 
     public static final String DEFAULT_OFFICIAL_DOWNLOAD_URL =
