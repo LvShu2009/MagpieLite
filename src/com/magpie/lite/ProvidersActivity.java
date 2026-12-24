@@ -293,6 +293,35 @@ public class ProvidersActivity extends Activity {
         return out;
     }
 
+    /** 同一厂商可以有多条供应商（每个账号一条），生成一个不重复的默认 ID。 */
+    private String uniqueProviderId(String base) {
+        for (int n = 1; ; n++) {
+            String candidate = n == 1 ? base : base + "-" + n;
+            boolean used = false;
+            for (Providers.Provider other : list) {
+                if (other != null && candidate.equals(other.id)) {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used) return candidate;
+        }
+    }
+
+    private String uniqueProviderName(String base) {
+        for (int n = 1; ; n++) {
+            String candidate = n == 1 ? base : base + " " + n;
+            boolean used = false;
+            for (Providers.Provider other : list) {
+                if (other != null && candidate.equals(other.name)) {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used) return candidate;
+        }
+    }
+
     private void showEditDialog(final Providers.Provider existing) {
         final boolean isNew = existing == null;
         final Providers.Provider p = isNew ? new Providers.Provider() : existing;
@@ -321,7 +350,7 @@ public class ProvidersActivity extends Activity {
         panelBox.addView(title);
 
         TextView hint = new TextView(this);
-        hint.setText("API Key 或账号订阅；订阅只登录账号，不需要填 Key");
+        hint.setText("API Key 或账号订阅；订阅只登录账号，不需要填 Key；同一厂商多开账号请用不同 ID");
         hint.setTextSize(12);
         hint.setTextColor(0xFF44506A);
         hint.setPadding(0, dp(2), 0, dp(6));
@@ -412,10 +441,10 @@ public class ProvidersActivity extends Activity {
                         loginStatus.setText("未登录；登录后会使用你的订阅账号，无需 API Key");
                     }
                     if (idEt.getText().toString().trim().isEmpty()) {
-                        idEt.setText("chatgpt".equals(t) ? "chatgpt" : "grok-sub");
+                        idEt.setText(uniqueProviderId("chatgpt".equals(t) ? "chatgpt" : "grok-sub"));
                     }
                     if (nameEt.getText().toString().trim().isEmpty()) {
-                        nameEt.setText("chatgpt".equals(t) ? "ChatGPT 订阅" : "Grok 订阅");
+                        nameEt.setText(uniqueProviderName("chatgpt".equals(t) ? "ChatGPT 订阅" : "Grok 订阅"));
                     }
                     if (urlEt.getText().toString().trim().isEmpty() || isNew) {
                         urlEt.setText("chatgpt".equals(t) ? Subscriptions.CHATGPT_BASE : Subscriptions.GROK_BASE);
@@ -538,6 +567,13 @@ public class ProvidersActivity extends Activity {
                 if (np.id.isEmpty() || np.baseUrl.isEmpty()) {
                     Toast.makeText(ProvidersActivity.this, "ID 和 Base URL 不能为空", Toast.LENGTH_SHORT).show();
                     return;
+                }
+                for (Providers.Provider other : list) {
+                    if (other == existing) continue;
+                    if (other != null && np.id.equals(other.id)) {
+                        Toast.makeText(ProvidersActivity.this, "供应商 ID 已存在，请给这个账号换一个 ID（例如 " + np.id + "-2）", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                 }
                 if (isNew) {
                     list.add(np);
