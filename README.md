@@ -20,7 +20,7 @@ Magpie Lite 只监听本机 `127.0.0.1`，提供网页管理、供应商管理�
 - 完整版：`https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk`
 - 轻量版：`https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite-slim.apk`
 
-轻量版的“下载完整版（浏览器打开）”默认就指向上面的完整版地址。
+轻量版的“下载完整版（浏览器打开）”默认就指向上面的完整版地址；完整版 APK 也可从小飞机网盘分享页获取：`https://share.feijipan.com/s/hWhmElFp`（分享页，需转存/用 App 下载，不是 HTTP 直链）。
 
 ## 主要功能
 

@@ -88,6 +88,10 @@ public class Prefs {
     public static final String DEFAULT_OFFICIAL_DOWNLOAD_URL =
             "https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk";
 
+    /** 完整版 APK 的默认网盘入口（小飞机网盘分享页；不是 HTTP 文件直链）。 */
+    public static final String DEFAULT_OFFICIAL_APK_NETDISK_URL =
+            "https://share.feijipan.com/s/hWhmElFp";
+
     /** 完整版 APK 的 GitHub 下载地址。 */
     public static String fullApkGithubUrl(Context c) {
         return DEFAULT_OFFICIAL_DOWNLOAD_URL;
@@ -129,9 +133,9 @@ public class Prefs {
         sp(c).edit().putString("official_downloaded_version", version == null ? "" : version).apply();
     }
 
-    /** 完整版 APK 的网盘直链（留空则只提供 GitHub 下载）。 */
+    /** 完整版 APK 的网盘入口（默认小飞机分享页；留空则只显示 GitHub 下载）。 */
     public static String officialDownloadUrl(Context c) {
-        String s = sp(c).getString("official_download_url", "");
+        String s = sp(c).getString("official_download_url", DEFAULT_OFFICIAL_APK_NETDISK_URL);
         return s == null ? "" : s.trim();
     }
 

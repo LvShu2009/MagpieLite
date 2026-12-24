@@ -111,6 +111,15 @@ export MAGPIE_KEY_PASS=...
 - 修复 `OfficialMagpie.execRoot()`：应用进程 PATH 里没有 `su` 时，自动尝试 `/system/bin/su`、`/system/xbin/su`、`/data/adb/ksu/bin/su`，解决 Root 启动/更新报 `Cannot run program "su"` 的问题
 - 当前用户不用内置完整版，3431/3599 保持停止；DSH 继续用插件版 3499/3425
 
+## 5.4 完整版网盘入口（2026-12-24）
+
+- 用户已上传完整版 **v1.13.1** 到小飞机网盘，分享页：`https://share.feijipan.com/s/hWhmElFp`
+- 分享页里文件：`MagpieLite.apk`，50.22MB，今天 21:40，永久有效
+- 这是**小飞机网盘分享页**，不是 HTTP 文件直链；轻量版的「网盘」入口会打开该分享页（需要转存/用 App 下载）；「GitHub」入口仍是直接 APK
+- 轻量版 **v1.13.1** 已把该分享页写进 `Prefs.DEFAULT_OFFICIAL_APK_NETDISK_URL`，作为「完整版 APK 网盘直链」默认值；用户仍可在设置里改/清空
+- 官方 Magpie 二进制网盘直链仍为空（用户只传了完整版 APK）；二进制下载源默认 GitHub
+- 完整版 v1.13.1（内置 0.1.7433）保持不变；轻量版 v1.13.1 已重打并替换 GitHub release 的 slim 资产
+
 ## 6.1 DSH 插件版 Magpie 自动导入修复（2026-12-24）
 
 问题：之前把 `magpie-provider` 写进插件包 `cordis.patch.yml`，只带一个 `auto` 模型；供应商 row 会覆盖 `llm-pi-ai` 字典里的 `magpie` 路由，导致模型列表被替换、API Key 引用丢失。随后手动加的 row 又没有 `apiKeyEnv`，pi-ai 报 `No API key for provider: magpie`。
