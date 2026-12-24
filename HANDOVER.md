@@ -4,13 +4,13 @@
 
 ## 1. 一句话
 
-原生 Android 本地 OpenAI 兼容网关（不依赖 proot/Node/Go），外加一个可选的“官方完整版 Magpie”入口。当前最新 App 为 **v1.13.0**（轻量版测试构建；完整版待用户确认后重打），官方 Magpie 已更新到 **0.1.7345**。
+原生 Android 本地 OpenAI 兼容网关（不依赖 proot/Node/Go），外加一个可选的“官方完整版 Magpie”入口。当前最新 App 为 **v1.13.0**（轻量版与完整版均已构建，完整版已安装），官方 Magpie 已更新到 **0.1.7345**。
 
 ## 2. 仓库与发布
 
 | 项目 | 地址 | 状态 |
 |---|---|---|
-| 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.12.16**（v1.13.0 轻量版测试构建待确认） |
+| 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.13.0** |
 | DSH 转发插件 | https://github.com/LvShu2009/dsh-magpie-forward | 1.1.0（自动导入 Magpie 供应商），PR 已合并 |
 | 插件清单 PR | https://github.com/WSK-build/awesome-dsh-mobile-plugins/pull/29 | 已 merged |
 | 轻量版完整版下载 | `https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk` | 默认内置在轻量版 |
@@ -29,7 +29,7 @@
 
 | 组件 | 地址 | 当前版本 |
 |---|---|---|
-| Magpie Lite 网关 | `127.0.0.1:3498/v1` | App v1.13.0（轻量版） |
+| Magpie Lite 网关 | `127.0.0.1:3498/v1` | App v1.13.0（完整版已安装） |
 | Magpie Lite 网页 | `127.0.0.1:3498/` | 同上 |
 | 内置官方完整版网页 | `127.0.0.1:3431/` | 0.1.7345 |
 | 内置官方完整版网关 | `127.0.0.1:3599/v1` | 0.1.7345 |
@@ -63,7 +63,7 @@
 - **弹窗**：供应商编辑/删除确认都改成 GlassCard + GlassButton；弹窗内玻璃改用屏幕坐标采样
 - **隐藏后台**：标签写“不在最近任务显示”；通过 `onUserLeaveHint` + `finishAndRemoveTask()` 实现，服务继续运行
 
-## 5.1 v1.13.0 新功能（轻量版已实现，完整版待打包）
+## 5.1 v1.13.0 新功能（轻量版与完整版均已实现）
 
 - **自定义请求头**：供应商编辑页新增「自定义 Headers（每行一个，如 X-Foo: bar）」，请求、拉取模型、测试连接都会带上；网页端同样可编辑
 - **Response API**：供应商编辑页新增开关；开启后网关把 `/v1/chat/completions` 翻译成上游 `/responses`，支持流式、工具调用、usage；网页端也要能编辑
@@ -95,6 +95,14 @@ export MAGPIE_KEY_PASS=...
 - 签名固定使用 `--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true`
 - 构建中间产物已清理；源码、`lib/`、keystore 等保留
 
+## 5.2 地址说明（2026-12-24 用户截图核对）
+
+- `3498`：轻量版 App 自己的 Lite 网关/网页；当前 9 个供应商预设全部停用，所以页面显示模型数 0。启用/登录一个供应商后才有模型。
+- `3499` / `3430`：插件版官方 Magpie（`/root/work/magpie-cli/magpie.bin`，看门狗保活）；DSH 的 `magpie` 路由和 `3425` 转发都指向它，当前 19 个模型。
+- `3599` / `3431`：内置官方完整版（完整版 APK 内置 0.1.7345，免 Root）；已启动，但它的供应商配置为空，当前 0 个模型；需要去 `3431` 网页里加供应商，或在轻量版里启用供应商后重启/同步配置。
+- `3599` 是 API base URL，不是网页；浏览器直接打开会失败/看不到界面。网页应开 `3431`（内置完整版）、`3430`（插件版官方）或 `3498`（轻量版）。
+- 用户截图里点「复制完整版 API（3599）」后用浏览器打开报 `ERR_CONNECTION_REFUSED`，原因是当时装的是轻量版（未内置完整版，3599 没启动）；现在完整版已安装并启动，3599/3431 正常。
+
 ## 6.1 DSH 插件版 Magpie 自动导入修复（2026-12-24）
 
 问题：之前把 `magpie-provider` 写进插件包 `cordis.patch.yml`，只带一个 `auto` 模型；供应商 row 会覆盖 `llm-pi-ai` 字典里的 `magpie` 路由，导致模型列表被替换、API Key 引用丢失。随后手动加的 row 又没有 `apiKeyEnv`，pi-ai 报 `No API key for provider: magpie`。
@@ -107,7 +115,7 @@ export MAGPIE_KEY_PASS=...
 ## 7. 已知问题 / 待办
 
 1. **Shizuku 更新路径未实测**：本机没有 Shizuku/rish；代码已支持 rish 把下载的二进制放到 `/data/local/tmp` 再启动。Root 更新也实现了，但镜像下载不稳定，完整跑通需要网络好。
-2. **内置官方二进制更新**：已更新到 `0.1.7345`（SHA f393f0e68a4887feb5bce0ff5e1c1edb870bb40e5bc8a95b786d838b06751e26）；完整版 APK 还没重打，等用户确认轻量版。
+2. **内置官方二进制更新**：已更新到 `0.1.7345`（SHA f393f0e68a4887feb5bce0ff5e1c1edb870bb40e5bc8a95b786d838b06751e26）；完整版 APK 已重打并安装，内置完整版 3431/3599 已启动。
 3. **包名**：目前仍是 `com.magpie.lite`（历史包名）；如果要求包名含 `lvshu`，需要做安装迁移方案，直接改名会导致旧数据不可用。
 4. **隐藏后台**：开启后离开 App 会把最近任务移除，服务继续；再次打开可从桌面或通知进入。
 5. **GitHub push**：本机 `git push` 偶发 TLS 错误；必要时可用 GitHub Contents API 更新单文件或重试。复制 remote 时不要把 token 留在 `.git/config`。
@@ -116,7 +124,7 @@ export MAGPIE_KEY_PASS=...
 ## 8. 上下文压缩摘要
 
 - 项目：原生 Android Magpie Lite + DSH 转发插件 + Glass UI 工具包。
-- 当前 App：v1.12.16 full（Release），v1.13.0 slim（手机已安装测试）；官方 Magpie 0.1.7345。
+- 当前 App：v1.13.0 full（手机已安装）与 slim 均已构建；官方 Magpie 0.1.7345。
 - 当前插件：dsh-magpie-forward 1.1.0（自动导入 Magpie 供应商），已收录进 awesome-dsh-mobile-plugins。
 - 端口：Lite 3498；内置官方 3431/3599；插件版官方 3430/3499；转发器 3425。
 - 安全：仓库/APK 不含个人 API key、GitHub token、keystore 密码；预设供应商 key 为空。
