@@ -34,12 +34,12 @@ public class OfficialMagpie {
     public static final int WEB_PORT = 3431;
     public static final int GATEWAY_PORT = 3599;
 
-    private static final String VERSION = "0.1.7345";
+    private static final String VERSION = "0.1.7433";
     private static final String ASSET_URL =
             "https://github.com/yetone/magpie-releases/releases/download/v" + VERSION + "/magpie-cli-android-arm64";
     private static final String BIN_NAME = "magpie-cli-android-arm64";
     private static final String EXPECTED_SHA =
-            "f393f0e68a4887feb5bce0ff5e1c1edb870bb40e5bc8a95b786d838b06751e26";
+            "6fb2c67352294d8694270201f4db5c8f4151149085741668d95edbd19be9af82";
     private static final String LATEST_API = "https://api.github.com/repos/yetone/magpie-releases/releases/latest";
     private static final String LATEST_API_MIRROR = "https://gh-proxy.com/" + LATEST_API;
     private static final String[] MIRRORS = {
@@ -567,20 +567,40 @@ public class OfficialMagpie {
     }
 
     private static String execRoot(String script, long timeoutSeconds) throws Exception {
-        ProcessBuilder pb = new ProcessBuilder("su", "-c", script);
-        pb.redirectErrorStream(true);
-        Process p = pb.start();
-        String out = new String(readAll(p.getInputStream()), StandardCharsets.UTF_8);
-        boolean finished = p.waitFor(timeoutSeconds, TimeUnit.SECONDS);
-        if (!finished) {
-            p.destroy();
-            throw new IOException("Root 命令超时");
+        // 不同 Root 方案的 su 位置不一样；应用进程的 PATH 里不一定有 su，
+        // 之前只试 "su" 会报 Cannot run program "su"，导致下载/启动完整版失败。
+        String[] candidates = {"su", "/system/bin/su", "/system/xbin/su", "/data/adb/ksu/bin/su"};
+        Exception last = null;
+        for (String su : candidates) {
+            Process p = null;
+            try {
+                ProcessBuilder pb = new ProcessBuilder(su, "-c", script);
+                pb.redirectErrorStream(true);
+                p = pb.start();
+                String out = new String(readAll(p.getInputStream()), StandardCharsets.UTF_8);
+                boolean finished = p.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+                if (!finished) {
+                    p.destroy();
+                    throw new IOException("Root 命令超时");
+                }
+                int code = p.exitValue();
+                if (code != 0) {
+                    throw new IOException("Root 命令失败(" + code + "): " + out.trim());
+                }
+                return out;
+            } catch (IOException e) {
+                last = e;
+                if (p != null) {
+                    try { p.destroy(); } catch (Exception ignored) {}
+                }
+                // 只有“找不到 su”才继续试下一个路径；已经跑起来但拒绝授权则直接报错。
+                String msg = e.getMessage() == null ? "" : e.getMessage();
+                if (!(msg.contains("Cannot run program") || msg.contains("No such file") || msg.contains("error=2"))) {
+                    throw e;
+                }
+            }
         }
-        int code = p.exitValue();
-        if (code != 0) {
-            throw new IOException("Root 命令失败(" + code + "): " + out.trim());
-        }
-        return out;
+        throw last != null ? last : new IOException("找不到 su");
     }
 
     private static String managedWebKey(Context c) {
