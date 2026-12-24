@@ -199,6 +199,24 @@ export MAGPIE_KEY_PASS=...
 - 卡片上那段「固定入口…带看门狗」的旧描述来自 awesome 的 YAML，需要给 WSK-build/awesome-dsh-mobile-plugins 提 PR 合并后才会变
 - 本机已有 `@local/magpie-forward`（本地链接开发包）；市场装的是 `dsh-magpie-forward`（发布包），不要在同一 profile 同时装两个，否则 3425/面板会冲突
 
+## 6.6 插件 v1.4.1：修复 Magpie 面板 discovery 报错（2026-12-25）
+
+现象：DSH 设置里出现 Magpie 标签页，但「本地 Magpie」卡片报错：
+`加载失败：pi-ai ships no catalog for provider "magpie", ... set a baseURL, or enter this provider's models by hand`。
+
+原因：面板调用 `remote.llm.discoverModels('llm-pi-ai', { provider: 'magpie' })` 时没带 `baseURL` / `api`。pi-ai 的 discovery 对非内置供应商不会自己读配置，必须由调用方把端点 facts 放进 request；只给 provider 会走“没有内置目录”分支报这个错。
+
+修复：
+- client 读取当前 `magpie` 供应商配置，把 `baseURL`、`api` 一起传给 `discoverModels`
+- 无供应商时仍用默认 `http://127.0.0.1:3425/v1` + `openai-completions`
+- 面板和自动导入逻辑不变；凭据仍由 `MAGPIE_GATEWAY_KEY` 解析
+
+验证：
+- 临时 `webtest2` profile + 真实 3499 网关（19 模型）实机验证：设置 → Magpie → 本地 Magpie 显示「Magpie 供应商已存在 · 已导入 19/19 个模型」，网关地址和模型列表正常
+- DSH 客户端热更新生效：改写 `client.js` 后，live 3080 的 boot manifest 里 `@local/magpie-forward` rev 自动变化并加载新代码，无需重启 DSH；用户刷新页面即可
+- 更新页 live 3080 `/magpie-update/` 验证：当前 0.1.7433，官方最新 0.1.7473（页面会实时检查）
+- 插件版本 1.4.1 已推送到 dsh-magpie-forward main
+
 ## 7. 已知问题 / 待办
 
 1. **Shizuku 更新路径未实测**：本机没有 Shizuku/rish；代码已支持 rish 把下载的二进制放到 `/data/local/tmp` 再启动。Root 更新也实现了，但镜像下载不稳定，完整跑通需要网络好。
