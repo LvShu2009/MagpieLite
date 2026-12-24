@@ -12,7 +12,7 @@ Magpie Lite 只监听本机 `127.0.0.1`，提供网页管理、供应商管理�
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `MagpieLite.apk` | 约 44 MB | 完整版：内置官方 Magpie 0.1.7217，免 Root 启动官方完整版 |
+| `MagpieLite.apk` | 约 44 MB | 完整版：内置官方 Magpie 0.1.7345，免 Root 启动官方完整版 |
 | `MagpieLite-slim.apk` | 约 221 KB | 轻量版：不内置官方二进制，完整版下载入口跳转浏览器 |
 
 直接下载：
@@ -38,10 +38,18 @@ Magpie Lite 只监听本机 `127.0.0.1`，提供网页管理、供应商管理�
   - OpenAI 官方
   - Claude 官方（Anthropic）
   - 硅基流动
+  - Google Gemini（OpenAI 兼容）
+  - Grok（xAI API Key）
+  - ChatGPT 订阅（Codex 后端，账号 OAuth 登录）
+  - Grok 订阅（SuperGrok，设备码登录）
+- **自定义请求头**：每个供应商可配置多行 `Header: value`，对所有上游请求生效
+- **Response API 开关**：供应商可选 `/responses`；网关会把 `/v1/chat/completions` 翻译成 Responses 请求，支持流式、工具调用和用量
+- **账号订阅（实验性）**：ChatGPT（Codex OAuth + PKCE）与 Grok（xAI 设备码 OAuth），自动刷新令牌、自动拉取模型；属于第三方私有接口，可能随时失效
+- **完整版下载源选择**：完整版 APK 可走 GitHub 或网盘直链；轻量版下载官方 Magpie 二进制时也可在设置里选 GitHub 或网盘直链
 - **官方完整版**
   - 完整版 APK 内置官方 Magpie Android arm64 二进制，免 Root 启动
   - 官方网关 `http://127.0.0.1:3599/v1`，官方网页 `http://127.0.0.1:3431/?k=...`
-  - 轻量版不内置二进制；网页“完整版”页的“下载完整版（浏览器打开）”跳转到完整版 APK 链接
+  - 轻量版不内置二进制；可在网页/App 设置里选择 GitHub 或网盘直链，再下载官方二进制或完整版 APK
 - **Root / Shizuku 更新（实验性）**
   - 完整版/轻量版网页“完整版”页提供“更新官方最新版（Root / Shizuku）”
   - 会动态查询官方最新 release、下载到 App 私有目录、SHA-256 校验，再通过 Root 或 Shizuku(rish) 启动
@@ -81,7 +89,7 @@ export MAGPIE_KEY_PASS=your-key-password
 ./scripts/build.sh slim                 # 输出 dist/MagpieLite-slim.apk
 ```
 
-仓库**不包含**签名 keystore、API Key 或用户私人配置。`scripts/fetch-official.sh` 默认固定下载官方 0.1.7217 的 Android arm64，并校验 SHA-256；如官方更新，请同时修改脚本里的版本/SHA 和 `OfficialMagpie.java` 里的 `VERSION` 常量。
+仓库**不包含**签名 keystore、API Key 或用户私人配置。`scripts/fetch-official.sh` 默认固定下载官方 0.1.7345 的 Android arm64，并校验 SHA-256；如官方更新，请同时修改脚本里的版本/SHA 和 `OfficialMagpie.java` 里的 `VERSION` 常量。
 
 如需使用 GitHub Releases 发布，直接把 `dist/` 下两个 APK 作为 release assets 即可。
 
@@ -96,7 +104,7 @@ export MAGPIE_KEY_PASS=your-key-password
 - 官方完整版启动需要 Android arm64；完整版 APK 已内置二进制，不依赖下载。
 - Android 10+ 不允许直接执行 App 私有目录里下载的二进制（W^X），所以轻量版需要 Root 或 Shizuku(rish) 才能启动下载的官方二进制；完整版不受此限制。
 - Shizuku 更新路径需要 `rish`；本机没有 Shizuku/rish，未实测。
-- 当前完整版官方版本固定为 `0.1.7217`；更新需重新打包或通过 Root/Shizuku 更新按钮。
+- 当前完整版官方版本固定为 `0.1.7345`；更新需重新打包或通过 Root/Shizuku 更新按钮。
 - “隐藏后台”开启后，离开 App 会把任务从最近任务移除；服务继续运行。可从桌面或通知重新打开。
 - 本项目仅绑定 `127.0.0.1`，未提供局域网/公网访问与鉴权。
 

@@ -8,6 +8,7 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -26,6 +27,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -264,6 +267,16 @@ public class MainActivity extends Activity {
         addActionButton(control, "下载官方最新版（Root/Shizuku）", new View.OnClickListener() {
             @Override public void onClick(View v) { startOfficialUpdate(); }
         });
+        addActionButton(control, "下载完整版 APK（GitHub）", new View.OnClickListener() {
+            @Override public void onClick(View v) { openUrl(Prefs.fullApkGithubUrl(MainActivity.this)); }
+        });
+        addActionButton(control, "下载完整版 APK（网盘）", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String u = Prefs.officialDownloadUrl(MainActivity.this);
+                if (u.isEmpty()) resultView.setText("请先在“完整版下载设置”里填网盘 APK 直链");
+                else openUrl(u);
+            }
+        });
         addActionButton(control, "打开旧官方 Magpie（3430）", new View.OnClickListener() {
             @Override public void onClick(View v) { openOfficialMagpie(); }
         });
@@ -412,6 +425,80 @@ public class MainActivity extends Activity {
         bgRow.addView(pickBg, g1);
         bgRow.addView(clearBg, g2);
         settings.addView(bgRow);
+
+        TextView dlTitle = new TextView(this);
+        dlTitle.setText("完整版下载设置");
+        dlTitle.setTextSize(15);
+        dlTitle.setTextColor(0xFF1A2433);
+        dlTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dlTitle.setPadding(0, dp(14), 0, 0);
+        settings.addView(dlTitle);
+
+        TextView apkHint = new TextView(this);
+        apkHint.setText("完整版 APK 网盘直链（留空则只显示 GitHub 下载）");
+        apkHint.setTextSize(13);
+        apkHint.setTextColor(0xFF44506A);
+        apkHint.setPadding(0, dp(6), 0, 0);
+        settings.addView(apkHint);
+        final EditText apkUrlEt = new GlassEditText(this);
+        apkUrlEt.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI | android.text.InputType.TYPE_CLASS_TEXT);
+        apkUrlEt.setHint("https://…/MagpieLite.apk");
+        apkUrlEt.setText(Prefs.officialDownloadUrl(this));
+        Ui.styleDialogEditText(apkUrlEt, this);
+        settings.addView(apkUrlEt);
+
+        TextView binSrcHint = new TextView(this);
+        binSrcHint.setText("官方 Magpie 二进制下载源");
+        binSrcHint.setTextSize(13);
+        binSrcHint.setTextColor(0xFF44506A);
+        binSrcHint.setPadding(0, dp(10), 0, 0);
+        settings.addView(binSrcHint);
+        final RadioGroup binSourceGroup = new RadioGroup(this);
+        binSourceGroup.setOrientation(RadioGroup.HORIZONTAL);
+        final RadioButton rbGithub = new RadioButton(this);
+        rbGithub.setText("GitHub");
+        rbGithub.setTextSize(13);
+        rbGithub.setTextColor(0xFF1A2433);
+        rbGithub.setButtonTintList(ColorStateList.valueOf(0xFF3B82F6));
+        final RadioButton rbNetdisk = new RadioButton(this);
+        rbNetdisk.setText("网盘直链");
+        rbNetdisk.setTextSize(13);
+        rbNetdisk.setTextColor(0xFF1A2433);
+        rbNetdisk.setButtonTintList(ColorStateList.valueOf(0xFF3B82F6));
+        binSourceGroup.addView(rbGithub);
+        binSourceGroup.addView(rbNetdisk);
+        if ("netdisk".equals(Prefs.officialBinarySource(this))) rbNetdisk.setChecked(true);
+        else rbGithub.setChecked(true);
+        settings.addView(binSourceGroup);
+
+        TextView binHint = new TextView(this);
+        binHint.setText("官方 Magpie 二进制网盘直链（选“网盘直链”时使用）");
+        binHint.setTextSize(13);
+        binHint.setTextColor(0xFF44506A);
+        binHint.setPadding(0, dp(6), 0, 0);
+        settings.addView(binHint);
+        final EditText binUrlEt = new GlassEditText(this);
+        binUrlEt.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI | android.text.InputType.TYPE_CLASS_TEXT);
+        binUrlEt.setHint("https://…/magpie-cli-android-arm64");
+        binUrlEt.setText(Prefs.officialBinaryNetdiskUrl(this));
+        Ui.styleDialogEditText(binUrlEt, this);
+        settings.addView(binUrlEt);
+
+        Button saveDlBtn = new GlassButton(this);
+        saveDlBtn.setText("保存下载设置");
+        Ui.styleButton(saveDlBtn, this);
+        saveDlBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Prefs.setOfficialDownloadUrl(MainActivity.this, apkUrlEt.getText().toString().trim());
+                Prefs.setOfficialBinarySource(MainActivity.this, rbNetdisk.isChecked() ? "netdisk" : "github");
+                Prefs.setOfficialBinaryNetdiskUrl(MainActivity.this, binUrlEt.getText().toString().trim());
+                resultView.setText("下载设置已保存");
+            }
+        });
+        LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlLp.topMargin = dp(8);
+        settings.addView(saveDlBtn, dlLp);
 
         Button resetLook = new GlassButton(this);
         resetLook.setText("恢复默认外观");
@@ -646,6 +733,14 @@ public class MainActivity extends Activity {
             resultView.setText("已复制管理页: " + url);
         } catch (Exception e) {
             resultView.setText("复制失败: " + e.getMessage());
+        }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            resultView.setText("无法打开链接: " + e.getMessage());
         }
     }
 

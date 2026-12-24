@@ -228,7 +228,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px;line-
       <label class="checkrow"><input type="checkbox" id="sAutoRestart"> 自动拉起</label>
       <label class="checkrow"><input type="checkbox" id="sHide"> 隐藏后台</label>
       <div class="field"><label>官方 Magpie 管理页密钥（可选）</label><input id="sOfficialKey" placeholder="如果你本机跑着官方 Magpie（3430），填它的网页密钥"></div>
-      <div class="field"><label>完整版下载链接（浏览器打开）</label><input id="sDownloadUrl" placeholder="例如蓝奏云链接；留空显示“链接待添加”"></div>
+      <div class="field"><label>完整版 APK 网盘直链（可选；GitHub 始终可用）</label><input id="sDownloadUrl" placeholder="https://…/MagpieLite.apk"></div>
+      <div class="field"><label>官方 Magpie 二进制下载源</label>
+        <select id="sBinarySource">
+          <option value="github">GitHub</option>
+          <option value="netdisk">网盘直链</option>
+        </select>
+      </div>
+      <div class="field"><label>官方 Magpie 二进制网盘直链</label><input id="sBinaryNetdiskUrl" placeholder="https://…/magpie-cli-android-arm64"></div>
       <button class="btn" id="settingsSave" style="width:100%;">保存设置</button>
       <div class="p-sub" style="margin-top:8px;">修改端口后服务会重启，页面会自动跳转到新端口；请确保端口没被占用。</div>
     </div>
@@ -256,8 +263,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px;line-
       <div class="p-sub" id="omProgress" style="margin-bottom:10px;"></div>
       <div class="log-actions" style="flex-wrap:wrap;">
         <button class="btn" id="omDownload" style="display:none;">下载官方完整版</button>
+        <a class="btn" id="omGithubDownload" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">下载完整版 APK（GitHub）</a>
+        <a class="btn" id="omExternalDownload" href="#" target="_blank" rel="noopener" style="display:none;text-align:center;text-decoration:none;">下载完整版 APK（网盘）</a>
         <button class="btn gray" id="omExternalPlaceholder" style="display:none;width:100%;">下载完整版（链接待添加）</button>
-        <a class="btn" id="omExternalDownload" href="#" target="_blank" rel="noopener" style="display:none;text-align:center;text-decoration:none;">下载完整版（浏览器打开）</a>
         <button class="btn" id="omStart">启动 / 重启并同步配置</button>
         <button class="btn gray" id="omUpdate">更新官方最新版（Root / Shizuku）</button>
         <button class="btn gray" id="omStop">停止</button>
@@ -295,8 +303,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px;line-
     <div class="field"><label>预设</label><select id="fPreset"><option value="">手动填写</option></select></div>
     <div class="field"><label>ID</label><input id="fId" placeholder="例如 deepseek"></div>
     <div class="field"><label>名称</label><input id="fName" placeholder="显示名称"></div>
+    <div class="field"><label>类型</label>
+      <select id="fAuthType">
+        <option value="apiKey">API Key</option>
+        <option value="chatgpt">ChatGPT 订阅</option>
+        <option value="grok">Grok 订阅</option>
+      </select>
+    </div>
+    <div class="p-sub" id="fSubNote" style="display:none;margin-bottom:8px;">订阅类型需要在手机 App 的“供应商”页登录账号；网页端只显示类型和模型。</div>
     <div class="field"><label>Base URL</label><input id="fUrl" placeholder="https://.../v1"></div>
     <div class="field"><label>API Key</label><input id="fKey" placeholder="留空表示不修改"></div>
+    <div class="field"><label>自定义 Headers（每行一个，如 X-Foo: bar）</label><textarea id="fHeaders" placeholder="X-Foo: bar"></textarea></div>
+    <label class="checkrow"><input type="checkbox" id="fResponseApi"> Response API（OpenAI 新一代 /responses 接口，大部分提供商不支持）</label>
     <div class="field"><label>模型（逗号或换行分隔）</label><textarea id="fModels" placeholder="model-a, model-b"></textarea></div>
     <div class="log-actions" style="margin:-2px 0 10px;">
       <button class="btn gray" id="fetchModelsBtn">获取模型</button>
@@ -397,13 +415,17 @@ async function loadOfficial() {
     if (upd) upd.style.display = s.downloading ? 'none' : '';
     const bundled = !!s.bundled;
     const url = s.officialDownloadUrl || '';
+    const gh = $('omGithubDownload');
+    if (gh) {
+      gh.href = s.fullApkGithubUrl || 'https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk';
+      gh.style.display = 'block';
+    }
+    if (url) { ext.style.display = 'block'; ext.href = url; extPh.style.display = 'none'; }
+    else { ext.style.display = 'none'; extPh.style.display = 'none'; }
     const pct = s.total > 0 ? Math.min(100, Math.round(s.downloaded * 100 / s.total)) : 0;
     bar.style.width = pct + '%';
     dl.style.display = 'none';
     if (bundled) {
-      ext.textContent = '下载最新完整版（浏览器打开）';
-      if (url) { ext.style.display = 'block'; ext.href = url; extPh.style.display = 'none'; }
-      else { ext.style.display = 'none'; extPh.style.display = 'none'; }
       if (s.downloading) {
         state.textContent = '正在下载官方 Magpie…';
         prog.textContent = fmtSize(s.downloaded) + ' / ' + (s.total ? fmtSize(s.total) : '未知') + ' (' + pct + '%)';
@@ -423,21 +445,30 @@ async function loadOfficial() {
         open.href = s.webUrl;
       }
     } else {
-      // 轻量版：下载入口是浏览器跳转链接（先预留位置）
-      state.textContent = s.running ? '官方完整版运行中' : '轻量版（不含官方二进制）';
-      prog.textContent = s.running ? ('网关 ' + s.gateway + ' · 网页 3431') : '';
-      if (url) { ext.style.display = 'block'; ext.href = url; extPh.style.display = 'none'; }
-      else { ext.style.display = 'none'; extPh.style.display = 'block'; }
-      start.style.display = s.installed ? '' : 'none';
-      stop.style.display = s.running ? '' : 'none';
-      open.style.display = s.running ? '' : 'none';
-      if (s.running) open.href = s.webUrl;
+      // 轻量版：不内置二进制，但可以直接从 GitHub / 网盘源下载官方二进制，或下载完整版 APK
+      if (s.downloading) {
+        state.textContent = '正在从所选源下载官方 Magpie…';
+        prog.textContent = fmtSize(s.downloaded) + ' / ' + (s.total ? fmtSize(s.total) : '未知') + ' (' + pct + '%)';
+        start.style.display = 'none'; stop.style.display = 'none'; open.style.display = 'none';
+      } else if (!s.installed) {
+        state.textContent = '轻量版（未下载官方二进制）';
+        prog.textContent = '可在「设置」里选择 GitHub 或网盘直链，然后点「下载官方完整版」。';
+        dl.style.display = '';
+        start.style.display = 'none'; stop.style.display = 'none'; open.style.display = 'none';
+      } else {
+        state.textContent = s.running ? '官方完整版运行中' : '官方完整版已就绪（未启动）';
+        prog.textContent = s.running ? ('网关 ' + s.gateway + ' · 网页 3431') : '';
+        start.style.display = '';
+        stop.style.display = s.running ? '' : 'none';
+        open.style.display = s.running ? '' : 'none';
+        if (s.running) open.href = s.webUrl;
+      }
     }
     err.textContent = s.error || '';
     $('omGateway').textContent = s.gateway || 'http://127.0.0.1:3599/v1';
     $('omDesc').textContent = bundled
-      ? '内置版已包含官方 Magpie（免 Root）。点“启动 / 重启并同步配置”，会自动写入当前供应商/模型配置并打开官方网页；更新可点下方“下载最新完整版”下载新 APK 覆盖安装，或使用 Root/Shizuku 更新按钮。'
-      : '轻量版不内置官方二进制；点下方“下载完整版”会跳转浏览器下载。Magpie Lite 本身不需要 Root。';
+      ? '内置版已包含官方 Magpie（免 Root）。点“启动 / 重启并同步配置”，会自动写入当前供应商/模型配置并打开官方网页；更新可点下方“下载完整版 APK（GitHub/网盘）”覆盖安装，或使用 Root/Shizuku 更新按钮。'
+      : '轻量版不内置官方二进制；可点“下载官方完整版”从所选源（GitHub/网盘）下载，也可以下载完整版 APK 覆盖安装。Magpie Lite 本身不需要 Root。';
     $('omNotePrefix').textContent = bundled ? '内置版免 Root 启动；' : '轻量版不内置官方二进制；';
   } catch (e) {}
 }
@@ -474,6 +505,8 @@ async function loadStatus() {
     $('sHide').checked = !!s.hideBackground;
     if (document.activeElement !== $('sOfficialKey')) $('sOfficialKey').value = s.officialWebKey || '';
     if (document.activeElement !== $('sDownloadUrl')) $('sDownloadUrl').value = s.officialDownloadUrl || '';
+    if (document.activeElement !== $('sBinaryNetdiskUrl')) $('sBinaryNetdiskUrl').value = s.officialBinaryNetdiskUrl || '';
+    if (document.activeElement !== $('sBinarySource')) $('sBinarySource').value = s.officialBinarySource || 'github';
   } catch (e) {
     $('stateText').textContent = '无法获取状态';
   }
@@ -571,8 +604,22 @@ function openProviderModal(p) {
   $('fKey').placeholder = p ? (p.apiKey ? '留空表示不修改' : '填写 API Key') : 'sk-...';
   $('fModels').value = p ? p.models.join('\n') : '';
   $('fEnabled').checked = p ? p.enabled : true;
+  if ($('fAuthType')) $('fAuthType').value = p ? (p.authType || 'apiKey') : 'apiKey';
+  if ($('fResponseApi')) $('fResponseApi').checked = p ? (p.api === 'responses' || p.authType === 'chatgpt' || p.authType === 'grok') : false;
+  if ($('fHeaders')) {
+    const hs = p && p.headers ? p.headers : {};
+    $('fHeaders').value = Object.keys(hs).map(k => k + ': ' + hs[k]).join('\n');
+  }
+  syncProviderAuthType();
   $('providerModal').classList.remove('hidden');
 }
+
+function syncProviderAuthType() {
+  const sub = $('fAuthType') && $('fAuthType').value !== 'apiKey';
+  if ($('fSubNote')) $('fSubNote').style.display = sub ? '' : 'none';
+  if ($('fResponseApi')) $('fResponseApi').disabled = !!sub;
+}
+if ($('fAuthType')) $('fAuthType').addEventListener('change', syncProviderAuthType);
 
 async function fetchProviderModels() {
   const baseUrl = $('fUrl').value.trim();
@@ -764,6 +811,11 @@ $('logClear').addEventListener('click', async () => {
 
 $('fPreset').addEventListener('change', () => {
   const id = $('fPreset').value;
+  const selected = presets.find(x => x.id === id);
+  if (selected && $('fAuthType')) {
+    $('fAuthType').value = selected.authType && selected.authType !== 'apiKey' ? selected.authType : 'apiKey';
+    syncProviderAuthType();
+  }
   if (!id) return;
   const p = presets.find(x => x.id === id);
   if (!p) return;
@@ -785,14 +837,20 @@ $('fetchModelsBtn').addEventListener('click', fetchProviderModels);
 $('testProviderBtn').addEventListener('click', testProvider);
 $('modalSave').addEventListener('click', async () => {
   const id = $('fId').value.trim();
+  const authType = $('fAuthType') ? $('fAuthType').value : 'apiKey';
   const baseUrl = $('fUrl').value.trim();
-  if (!id || !baseUrl) { toast('ID 和 Base URL 不能为空'); return; }
+  if (!id || (!baseUrl && authType === 'apiKey')) { toast('ID 和 Base URL 不能为空'); return; }
   const apiKey = $('fKey').value.trim();
   const existing = providerData.find(x => x.id === providerOriginalId);
   const isPreset = $('fPreset').value !== '' || (existing && presets.some(x => x.id === existing.id));
-  if (isPreset && !apiKey && !(existing && existing.apiKey)) { toast('请填写 API Key'); return; }
+  if (authType === 'apiKey' && isPreset && !apiKey && !(existing && existing.apiKey)) { toast('请填写 API Key'); return; }
   const models = $('fModels').value.split(/[\s,，]+/).map(x => x.trim()).filter(Boolean);
-  const payload = {originalId: providerOriginalId, id: id, name: $('fName').value.trim() || id, baseUrl: baseUrl, apiKey: apiKey, models: models, enabled: $('fEnabled').checked};
+  const hs = {};
+  ($('fHeaders') ? $('fHeaders').value : '').split(/\r?\n/).forEach(line => {
+    const c = line.indexOf(':');
+    if (c > 0) hs[line.slice(0, c).trim()] = line.slice(c + 1).trim();
+  });
+  const payload = {originalId: providerOriginalId, id: id, name: $('fName').value.trim() || id, baseUrl: baseUrl, apiKey: apiKey, models: models, enabled: $('fEnabled').checked, authType: authType, api: $('fResponseApi') && $('fResponseApi').checked ? 'responses' : 'chat', headers: hs};
   try {
     const r = await fetch('/api/provider/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     const j = await r.json();
@@ -834,7 +892,7 @@ $('usageClear').addEventListener('click', async () => {
 $('settingsSave').addEventListener('click', async () => {
   const port = parseInt($('sPort').value, 10);
   if (!port || port < 1 || port > 65535) { toast('端口不合法'); return; }
-  const payload = {port: port, autoStart: $('sAutoStart').checked, autoRestart: $('sAutoRestart').checked, hideBackground: $('sHide').checked, officialWebKey: $('sOfficialKey').value.trim(), officialDownloadUrl: $('sDownloadUrl').value.trim()};
+  const payload = {port: port, autoStart: $('sAutoStart').checked, autoRestart: $('sAutoRestart').checked, hideBackground: $('sHide').checked, officialWebKey: $('sOfficialKey').value.trim(), officialDownloadUrl: $('sDownloadUrl').value.trim(), officialBinarySource: $('sBinarySource').value, officialBinaryNetdiskUrl: $('sBinaryNetdiskUrl').value.trim()};
   try {
     const r = await fetch('/api/settings/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     const j = await r.json();

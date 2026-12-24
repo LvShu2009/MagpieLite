@@ -88,6 +88,31 @@ public class Prefs {
     public static final String DEFAULT_OFFICIAL_DOWNLOAD_URL =
             "https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk";
 
+    /** 完整版 APK 的 GitHub 下载地址。 */
+    public static String fullApkGithubUrl(Context c) {
+        return DEFAULT_OFFICIAL_DOWNLOAD_URL;
+    }
+
+    /** 官方完整版二进制下载源：github（默认）或 netdisk。 */
+    public static String officialBinarySource(Context c) {
+        String s = sp(c).getString("official_binary_source", "github");
+        return "netdisk".equals(s) ? "netdisk" : "github";
+    }
+
+    public static void setOfficialBinarySource(Context c, String source) {
+        sp(c).edit().putString("official_binary_source", "netdisk".equals(source) ? "netdisk" : "github").apply();
+    }
+
+    /** 网盘里的官方 Magpie 二进制直链（source=netdisk 时使用）。 */
+    public static String officialBinaryNetdiskUrl(Context c) {
+        String s = sp(c).getString("official_binary_netdisk_url", "");
+        return s == null ? "" : s.trim();
+    }
+
+    public static void setOfficialBinaryNetdiskUrl(Context c, String url) {
+        sp(c).edit().putString("official_binary_netdisk_url", url == null ? "" : url.trim()).apply();
+    }
+
     public static boolean officialUseDownloaded(Context c) {
         return sp(c).getBoolean("official_use_downloaded", false);
     }
@@ -104,10 +129,10 @@ public class Prefs {
         sp(c).edit().putString("official_downloaded_version", version == null ? "" : version).apply();
     }
 
+    /** 完整版 APK 的网盘直链（留空则只提供 GitHub 下载）。 */
     public static String officialDownloadUrl(Context c) {
         String s = sp(c).getString("official_download_url", "");
-        if (s == null || s.trim().isEmpty()) return DEFAULT_OFFICIAL_DOWNLOAD_URL;
-        return s.trim();
+        return s == null ? "" : s.trim();
     }
 
     public static void setOfficialDownloadUrl(Context c, String url) {

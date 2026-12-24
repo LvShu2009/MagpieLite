@@ -8,7 +8,9 @@ import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStreamReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -284,6 +286,9 @@ public class GatewayServer {
                 o.put("officialWebUrl", officialUrl);
                 o.put("officialWebKey", officialKey);
                 o.put("officialDownloadUrl", Prefs.officialDownloadUrl(ctx));
+                o.put("fullApkGithubUrl", Prefs.fullApkGithubUrl(ctx));
+                o.put("officialBinarySource", Prefs.officialBinarySource(ctx));
+                o.put("officialBinaryNetdiskUrl", Prefs.officialBinaryNetdiskUrl(ctx));
                 sendJson(out, 200, o.toString());
                 return;
             }
@@ -297,6 +302,8 @@ public class GatewayServer {
                     JSONArray ms = new JSONArray();
                     for (String m : p.models) ms.put(m);
                     o.put("models", ms);
+                    o.put("api", p.api == null ? "chat" : p.api);
+                    o.put("authType", p.authType == null ? "apiKey" : p.authType);
                     arr.put(o);
                 }
                 sendJson(out, 200, arr.toString());
@@ -308,12 +315,22 @@ public class GatewayServer {
                     JSONObject o = new JSONObject();
                     o.put("id", p.id);
                     o.put("name", p.name);
-                    o.put("baseUrl", p.baseUrl);
+                    o.put("baseUrl", Subscriptions.baseUrlFor(p));
                     o.put("apiKey", maskKey(p.apiKey));
                     JSONArray ms = new JSONArray();
                     for (String m : p.models) ms.put(m);
                     o.put("models", ms);
                     o.put("enabled", p.enabled);
+                    o.put("api", p.api == null ? "chat" : p.api);
+                    o.put("authType", p.authType == null ? "apiKey" : p.authType);
+                    JSONObject hs = new JSONObject();
+                    if (p.headers != null) {
+                        for (Map.Entry<String, String> e : p.headers.entrySet()) hs.put(e.getKey(), e.getValue() == null ? "" : e.getValue());
+                    }
+                    o.put("headers", hs);
+                    o.put("signedIn", p.accessToken != null && !p.accessToken.isEmpty());
+                    o.put("email", p.email == null ? "" : p.email);
+                    o.put("plan", p.plan == null ? "" : p.plan);
                     arr.put(o);
                 }
                 sendJson(out, 200, arr.toString());
@@ -341,10 +358,6 @@ public class GatewayServer {
                         if (!m.isEmpty()) models.add(m);
                     }
                 }
-                if (id.isEmpty() || baseUrl.isEmpty()) {
-                    sendJson(out, 400, "{\"error\":{\"message\":\"ID 和 Base URL 不能为空\"}}");
-                    return;
-                }
                 List<Providers.Provider> all = Providers.load(ctx);
                 int existing = -1;
                 if (!originalId.isEmpty()) {
@@ -355,35 +368,61 @@ public class GatewayServer {
                 if (existing >= 0) {
                     for (int i = 0; i < all.size(); i++) {
                         if (i != existing && all.get(i).id.equals(id)) {
-                            sendJson(out, 409, "{\"error\":{\"message\":\"供应商 ID 已存在\"}}");
+                            JSONObject e = new JSONObject();
+                            e.put("error", new JSONObject().put("message", "供应商 ID 已存在"));
+                            sendJson(out, 409, e.toString());
                             return;
                         }
                     }
-                    Providers.Provider p = all.get(existing);
-                    p.id = id;
-                    p.name = name;
+                } else {
+                    for (Providers.Provider q : all) {
+                        if (q.id.equals(id)) {
+                            JSONObject e = new JSONObject();
+                            e.put("error", new JSONObject().put("message", "供应商 ID 已存在"));
+                            sendJson(out, 409, e.toString());
+                            return;
+                        }
+                    }
+                }
+                Providers.Provider p = existing >= 0 ? all.get(existing) : new Providers.Provider();
+                p.id = id;
+                p.name = name;
+                String authType = in.has("authType") ? in.optString("authType", "apiKey") : (p.authType == null ? "apiKey" : p.authType);
+                if (authType.isEmpty()) authType = "apiKey";
+                p.authType = authType;
+                String api = in.has("api") ? in.optString("api", "chat") : (p.api == null ? "chat" : p.api);
+                if (api.isEmpty()) api = "chat";
+                p.api = api;
+                if ("chatgpt".equals(authType) || "grok".equals(authType)) {
+                    p.baseUrl = Subscriptions.baseUrlFor(p);
+                    p.api = "responses";
+                } else {
                     p.baseUrl = baseUrl;
                     if (!apiKey.isEmpty()) p.apiKey = apiKey;
-                    p.models = models;
-                    p.enabled = enabled;
-                } else {
-                    for (Providers.Provider p : all) {
-                        if (p.id.equals(id)) {
-                            sendJson(out, 409, "{\"error\":{\"message\":\"供应商 ID 已存在\"}}");
-                            return;
+                }
+                if (in.has("headers")) {
+                    JSONObject hs = in.optJSONObject("headers");
+                    Map<String, String> h = new LinkedHashMap<>();
+                    if (hs != null) {
+                        java.util.Iterator<String> it = hs.keys();
+                        while (it.hasNext()) {
+                            String k = it.next();
+                            if (k != null && !k.trim().isEmpty()) h.put(k.trim(), hs.optString(k, ""));
                         }
                     }
-                    Providers.Provider p = new Providers.Provider();
-                    p.id = id;
-                    p.name = name;
-                    p.baseUrl = baseUrl;
-                    p.apiKey = apiKey;
-                    p.models = models;
-                    p.enabled = enabled;
-                    all.add(p);
+                    p.headers = h;
+                }
+                p.models = models;
+                p.enabled = enabled;
+                if (existing < 0) all.add(p);
+                if (p.id.isEmpty() || p.baseUrl.isEmpty()) {
+                    JSONObject e = new JSONObject();
+                    e.put("error", new JSONObject().put("message", "ID 和 Base URL 不能为空"));
+                    sendJson(out, 400, e.toString());
+                    return;
                 }
                 Providers.save(ctx, all);
-                Logs.info(ctx, "provider saved: id=" + id + " models=" + models.size());
+                Logs.info(ctx, "provider saved: id=" + id + " models=" + models.size() + " auth=" + p.authType);
                 sendJson(out, 200, "{\"ok\":true,\"id\":\"" + id.replace("\"", "") + "\"}");
                 return;
             }
@@ -542,6 +581,8 @@ public class GatewayServer {
                 if (in.has("hideBackground")) Prefs.setHideBackground(ctx, in.optBoolean("hideBackground", Prefs.hideBackground(ctx)));
                 if (in.has("officialWebKey")) Prefs.setOfficialWebKey(ctx, in.optString("officialWebKey", ""));
                 if (in.has("officialDownloadUrl")) Prefs.setOfficialDownloadUrl(ctx, in.optString("officialDownloadUrl", ""));
+                if (in.has("officialBinarySource")) Prefs.setOfficialBinarySource(ctx, in.optString("officialBinarySource", "github"));
+                if (in.has("officialBinaryNetdiskUrl")) Prefs.setOfficialBinaryNetdiskUrl(ctx, in.optString("officialBinaryNetdiskUrl", ""));
                 Logs.info(ctx, "settings saved: port=" + newPort + " autoStart=" + Prefs.autoStart(ctx)
                         + " autoRestart=" + Prefs.autoRestart(ctx) + " hideBackground=" + Prefs.hideBackground(ctx));
                 sendJson(out, 200, "{\"ok\":true,\"port\":" + newPort + "}");
@@ -571,16 +612,7 @@ public class GatewayServer {
                 root.put("exportedAt", System.currentTimeMillis());
                 JSONArray ps = new JSONArray();
                 for (Providers.Provider p : Providers.load(ctx)) {
-                    JSONObject o = new JSONObject();
-                    o.put("id", p.id);
-                    o.put("name", p.name);
-                    o.put("baseUrl", p.baseUrl);
-                    o.put("apiKey", p.apiKey);
-                    JSONArray ms = new JSONArray();
-                    for (String m : p.models) ms.put(m);
-                    o.put("models", ms);
-                    o.put("enabled", p.enabled);
-                    ps.put(o);
+                    ps.put(Providers.toJsonObject(p));
                 }
                 root.put("providers", ps);
                 JSONArray gs = new JSONArray();
@@ -654,21 +686,27 @@ public class GatewayServer {
                 String baseUrl = in.optString("baseUrl", "").trim();
                 String apiKey = in.optString("apiKey", "");
                 String id = in.optString("id", "");
+                Providers.Provider target = null;
                 if (!id.isEmpty()) {
                     for (Providers.Provider p : Providers.load(ctx)) {
-                        if (p.id.equals(id)) {
-                            if (baseUrl.isEmpty()) baseUrl = p.baseUrl;
-                            if (apiKey.isEmpty()) apiKey = p.apiKey;
-                            break;
-                        }
+                        if (p.id.equals(id)) { target = p; break; }
                     }
                 }
-                if (baseUrl.isEmpty()) {
+                if (target == null) {
+                    target = new Providers.Provider();
+                    target.id = id.isEmpty() ? "test" : id;
+                    target.authType = "apiKey";
+                }
+                if (!Subscriptions.isSubscription(target)) {
+                    if (!baseUrl.isEmpty()) target.baseUrl = baseUrl;
+                    if (!apiKey.isEmpty()) target.apiKey = apiKey;
+                }
+                if (target.baseUrl == null || target.baseUrl.trim().isEmpty()) {
                     sendJson(out, 400, "{\"error\":{\"message\":\"Base URL 不能为空\"}}");
                     return;
                 }
                 try {
-                    List<String> models = fetchModels(baseUrl, apiKey);
+                    List<String> models = fetchModelsFor(target);
                     JSONArray arr = new JSONArray();
                     for (String m : models) arr.put(m);
                     JSONObject o = new JSONObject();
@@ -686,26 +724,32 @@ public class GatewayServer {
                 String baseUrl = in.optString("baseUrl", "").trim();
                 String apiKey = in.optString("apiKey", "");
                 String id = in.optString("id", "");
+                Providers.Provider target = null;
                 if (!id.isEmpty()) {
                     for (Providers.Provider p : Providers.load(ctx)) {
-                        if (p.id.equals(id)) {
-                            if (baseUrl.isEmpty()) baseUrl = p.baseUrl;
-                            if (apiKey.isEmpty()) apiKey = p.apiKey;
-                            break;
-                        }
+                        if (p.id.equals(id)) { target = p; break; }
                     }
+                }
+                if (target == null) {
+                    target = new Providers.Provider();
+                    target.id = id.isEmpty() ? "test" : id;
+                    target.authType = "apiKey";
+                }
+                if (!Subscriptions.isSubscription(target)) {
+                    if (!baseUrl.isEmpty()) target.baseUrl = baseUrl;
+                    if (!apiKey.isEmpty()) target.apiKey = apiKey;
                 }
                 long t0 = System.currentTimeMillis();
                 try {
-                    List<String> models = fetchModels(baseUrl, apiKey);
-                    Logs.info(ctx, "provider test ok: " + baseUrl + " models=" + models.size());
+                    List<String> models = fetchModelsFor(target);
+                    Logs.info(ctx, "provider test ok: " + target.baseUrl + " models=" + models.size());
                     JSONObject o = new JSONObject();
                     o.put("ok", true);
                     o.put("models", models.size());
                     o.put("ms", System.currentTimeMillis() - t0);
                     sendJson(out, 200, o.toString());
                 } catch (Exception e) {
-                    Logs.warn(ctx, "provider test failed: " + baseUrl + ": " + e.getMessage());
+                    Logs.warn(ctx, "provider test failed: " + target.baseUrl + ": " + e.getMessage());
                     JSONObject o = new JSONObject();
                     o.put("ok", false);
                     o.put("error", e.getMessage());
@@ -780,16 +824,15 @@ public class GatewayServer {
         out.flush();
     }
 
-    private static String httpGet(String urlStr, String apiKey) throws IOException {
+    private static String httpGet(String urlStr, Providers.Provider p) throws IOException {
         URL url = new URL(urlStr);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(20000);
         conn.setRequestProperty("Accept", "application/json");
-        if (apiKey != null && !apiKey.isEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-        }
+        conn.setRequestProperty("User-Agent", "MagpieLite/1.0");
+        applyProviderHeaders(conn, p);
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
         byte[] data = readAll(is);
@@ -799,8 +842,13 @@ public class GatewayServer {
         return text;
     }
 
-    private static List<String> fetchModels(String baseUrl, String apiKey) throws Exception {
-        String base = baseUrl.trim();
+    /** 根据供应商类型拉取模型列表（订阅供应商走各自专有接口）。 */
+    private List<String> fetchModelsFor(Providers.Provider p) throws Exception {
+        if (Subscriptions.isSubscription(p)) {
+            if (!Subscriptions.ensureToken(ctx, p)) throw new IOException("订阅登录已过期，请重新登录");
+            return Subscriptions.fetchModels(p);
+        }
+        String base = p.baseUrl == null ? "" : p.baseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         List<String> urls = new ArrayList<>();
         if (base.endsWith("/v1")) {
@@ -812,7 +860,7 @@ public class GatewayServer {
         Exception last = null;
         for (String u : urls) {
             try {
-                String text = httpGet(u, apiKey);
+                String text = httpGet(u, p);
                 JSONObject root = new JSONObject(text);
                 JSONArray data = root.optJSONArray("data");
                 if (data == null) throw new IOException("no data array");
@@ -927,16 +975,32 @@ public class GatewayServer {
             sendJson(out, 404, "{\"error\":{\"message\":\"no provider for model " + model + "\"}}");
             return;
         }
+        boolean wantsChat = req.path.endsWith("/chat/completions");
         for (int i = 0; i < candidates.size(); i++) {
             Candidate c = candidates.get(i);
             boolean last = (i == candidates.size() - 1);
+            Providers.Provider p = c.provider;
             try {
+                if (Subscriptions.isSubscription(p)) Subscriptions.ensureToken(ctx, p);
+                // Response API（含 ChatGPT / Grok 订阅）：把 Chat Completions 请求翻译成 /responses
+                if (wantsChat && json != null && Subscriptions.isResponses(p)) {
+                    String err = forwardResponsesChat(p, c.model, json, isStream, out);
+                    if (err == null) return;
+                    Logs.warn(ctx, "upstream responses error provider=" + p.id + " model=" + c.model + " " + err);
+                    Usage.record(ctx, p.id, c.model, false, 0, 0);
+                    if (last) {
+                        JSONObject e = new JSONObject();
+                        e.put("error", new JSONObject().put("message", "upstream error: " + err));
+                        sendJson(out, 502, e.toString());
+                    }
+                    continue;
+                }
                 JSONObject upBody = json != null ? new JSONObject(json.toString()) : null;
                 if (upBody != null) upBody.put("model", c.model);
                 byte[] payload = upBody != null ? upBody.toString().getBytes(StandardCharsets.UTF_8) : req.body;
                 String suffix = req.path.startsWith("/v1") ? req.path.substring(3) : req.path;
                 if (suffix.isEmpty()) suffix = "/";
-                String base = c.provider.baseUrl;
+                String base = Subscriptions.baseUrlFor(p);
                 if (base.endsWith("/")) base = base.substring(0, base.length() - 1);
                 URL url = new URL(base + suffix);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -946,8 +1010,9 @@ public class GatewayServer {
                 conn.setDoOutput(true);
                 conn.setInstanceFollowRedirects(false);
                 conn.setRequestProperty("Content-Type", req.headers.getOrDefault("content-type", "application/json"));
-                conn.setRequestProperty("Authorization", "Bearer " + c.provider.apiKey);
                 conn.setRequestProperty("Accept", req.headers.getOrDefault("accept", "*/*"));
+                conn.setRequestProperty("User-Agent", "MagpieLite/1.0");
+                applyProviderHeaders(conn, p);
                 if (payload.length > 0) {
                     conn.setFixedLengthStreamingMode(payload.length);
                     OutputStream os = conn.getOutputStream();
@@ -1030,9 +1095,165 @@ public class GatewayServer {
                         + ": " + e.getMessage());
                 Usage.record(ctx, c.provider.id, c.model, false, 0, 0);
                 if (last) {
-                    sendJson(out, 502, "{\"error\":{\"message\":\"upstream error: " + e.getMessage() + "\"}}");
+                    try {
+                        JSONObject err = new JSONObject();
+                        err.put("error", new JSONObject().put("message", "upstream error: " + e.getMessage()));
+                        sendJson(out, 502, err.toString());
+                    } catch (Exception ex) {
+                        sendJson(out, 502, "{\"error\":{\"message\":\"upstream error\"}}");
+                    }
                 }
             }
+        }
+    }
+
+    private static void applyProviderHeaders(HttpURLConnection conn, Providers.Provider p) {
+        try {
+            String token = p.apiKey;
+            if ("chatgpt".equals(p.authType)) {
+                token = p.accessToken;
+                if (p.accountId != null && !p.accountId.isEmpty()) conn.setRequestProperty("ChatGPT-Account-ID", p.accountId);
+                conn.setRequestProperty("originator", "codex_cli_rs");
+            } else if ("grok".equals(p.authType)) {
+                token = p.accessToken;
+            }
+            if (token != null && !token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+            if (p.headers != null) {
+                for (Map.Entry<String, String> e : p.headers.entrySet()) {
+                    String k = e.getKey();
+                    if (k == null || k.trim().isEmpty()) continue;
+                    String lk = k.trim().toLowerCase(Locale.ROOT);
+                    if (lk.equals("host") || lk.equals("content-length") || lk.equals("connection")) continue;
+                    conn.setRequestProperty(k.trim(), e.getValue() == null ? "" : e.getValue());
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private HttpURLConnection openResponsesUpstream(String urlStr, Providers.Provider p, byte[] payload) throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(600000);
+        conn.setDoOutput(true);
+        conn.setInstanceFollowRedirects(false);
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", "text/event-stream, application/json");
+        conn.setRequestProperty("User-Agent", "MagpieLite/1.0");
+        applyProviderHeaders(conn, p);
+        if (payload.length > 0) {
+            conn.setFixedLengthStreamingMode(payload.length);
+            OutputStream os = conn.getOutputStream();
+            os.write(payload);
+            os.flush();
+            os.close();
+        } else {
+            conn.connect();
+        }
+        return conn;
+    }
+
+    private static void writeSseEvent(OutputStream out, String data) throws IOException {
+        byte[] b = ("data: " + data + "\n\n").getBytes(StandardCharsets.UTF_8);
+        out.write((Integer.toHexString(b.length) + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        out.write(b);
+        out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+    }
+
+    /** 返回 null 表示已经把响应写到 out；否则返回上游错误信息。 */
+    private String forwardResponsesChat(Providers.Provider p, String model, JSONObject json,
+                                        boolean isStream, OutputStream out) {
+        try {
+            if (Subscriptions.isSubscription(p) && !Subscriptions.ensureToken(ctx, p)) {
+                return "订阅登录已过期，请重新登录";
+            }
+            String base = Subscriptions.baseUrlFor(p);
+            while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+            String endpoint = base + "/responses";
+            JSONObject up = ResponsesApi.buildRequest(json, p);
+            up.put("model", model);
+            byte[] payload = up.toString().getBytes(StandardCharsets.UTF_8);
+            HttpURLConnection conn = openResponsesUpstream(endpoint, p, payload);
+            int code = conn.getResponseCode();
+            if (code == 401 && Subscriptions.isSubscription(p)
+                    && p.refreshToken != null && !p.refreshToken.isEmpty()) {
+                conn.disconnect();
+                Subscriptions.forceRefresh(ctx, p);
+                conn = openResponsesUpstream(endpoint, p, payload);
+                code = conn.getResponseCode();
+            }
+            if (code >= 400) {
+                String err = new String(readAll(conn.getErrorStream()), StandardCharsets.UTF_8);
+                conn.disconnect();
+                return "HTTP " + code + ": " + err;
+            }
+            InputStream is = conn.getInputStream();
+            if (isStream) {
+                StringBuilder hdr = new StringBuilder();
+                hdr.append("HTTP/1.1 200 OK\r\n");
+                hdr.append("Content-Type: text/event-stream; charset=utf-8\r\n");
+                hdr.append("Cache-Control: no-cache\r\n");
+                hdr.append("Connection: close\r\n");
+                hdr.append("Transfer-Encoding: chunked\r\n\r\n");
+                out.write(hdr.toString().getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                ResponsesApi.StreamDecoder decoder = new ResponsesApi.StreamDecoder(p);
+                BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+                try {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        if (!line.startsWith("data:")) continue;
+                        String data = line.substring(5).trim();
+                        if (data.isEmpty()) continue;
+                        if ("[DONE]".equals(data)) break;
+                        JSONObject ev;
+                        try { ev = new JSONObject(data); } catch (Exception e) { continue; }
+                        List<JSONObject> chunks = decoder.feed(ev);
+                        for (JSONObject ch : chunks) writeSseEvent(out, ch.toString());
+                        if (decoder.isFinished()) break;
+                    }
+                } catch (Exception e) {
+                    JSONObject err = new JSONObject();
+                    err.put("error", new JSONObject().put("message", e.getMessage() == null ? "responses stream error" : e.getMessage()));
+                    writeSseEvent(out, err.toString());
+                }
+                writeSseEvent(out, "[DONE]");
+                out.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                out.flush();
+                try { is.close(); } catch (Exception ignored) {}
+                conn.disconnect();
+                Usage.record(ctx, p.id, model, true, 0, 0);
+                return null;
+            }
+            String text = new String(readAll(is), StandardCharsets.UTF_8).trim();
+            try { is.close(); } catch (Exception ignored) {}
+            conn.disconnect();
+            JSONObject chat;
+            if (text.startsWith("{")) {
+                chat = ResponsesApi.toChatCompletion(new JSONObject(text));
+            } else {
+                ResponsesApi.StreamDecoder decoder = new ResponsesApi.StreamDecoder(p);
+                for (String line : text.split("\n")) {
+                    line = line.trim();
+                    if (!line.startsWith("data:")) continue;
+                    String data = line.substring(5).trim();
+                    if (data.isEmpty() || "[DONE]".equals(data)) continue;
+                    try { decoder.feed(new JSONObject(data)); } catch (Exception ignored) {}
+                }
+                chat = decoder.aggregate();
+            }
+            long pt = 0, ct = 0;
+            try {
+                JSONObject u = chat.optJSONObject("usage");
+                if (u != null) { pt = u.optLong("prompt_tokens", 0); ct = u.optLong("completion_tokens", 0); }
+            } catch (Exception ignored) {}
+            Usage.record(ctx, p.id, model, true, pt, ct);
+            byte[] rb = chat.toString().getBytes(StandardCharsets.UTF_8);
+            sendRaw(out, 200, "application/json", rb);
+            return null;
+        } catch (Exception e) {
+            return e.getMessage() == null ? "responses error" : e.getMessage();
         }
     }
 

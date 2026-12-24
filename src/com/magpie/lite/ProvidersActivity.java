@@ -2,11 +2,11 @@ package com.magpie.lite;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.InputType;
-import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.View;
@@ -17,16 +17,21 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ProvidersActivity extends Activity {
     private LinearLayout listView;
     private List<Providers.Provider> list = new ArrayList<>();
+    private boolean oauthInProgress = false;
 
     private int dp(int v) {
         return Ui.dp(this, v);
@@ -67,7 +72,7 @@ public class ProvidersActivity extends Activity {
         content.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("管理 Magpie Lite 的上游 API 地址、密钥与模型");
+        subtitle.setText("管理 Magpie Lite 的上游 API 地址、密钥、订阅与模型");
         subtitle.setTextSize(13);
         subtitle.setTextColor(0xFF44506A);
         subtitle.setPadding(0, dp(2), 0, dp(16));
@@ -115,6 +120,12 @@ public class ProvidersActivity extends Activity {
         refresh();
     }
 
+    private static String typeLabel(Providers.Provider p) {
+        if ("chatgpt".equals(p.authType)) return "ChatGPT 订阅";
+        if ("grok".equals(p.authType)) return "Grok 订阅";
+        return "API Key" + ("responses".equals(p.api) ? " · Response API" : "");
+    }
+
     private void refresh() {
         listView.removeAllViews();
         for (int i = 0; i < list.size(); i++) {
@@ -136,6 +147,13 @@ public class ProvidersActivity extends Activity {
             name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             box.addView(name);
 
+            TextView typeView = new TextView(this);
+            typeView.setText("类型: " + typeLabel(p)
+                    + (Subscriptions.isSubscription(p) && p.email != null && !p.email.isEmpty() ? " · " + p.email : ""));
+            typeView.setTextSize(13);
+            typeView.setTextColor(0xFF44506A);
+            box.addView(typeView);
+
             TextView idView = new TextView(this);
             idView.setText("ID: " + p.id);
             idView.setTextSize(13);
@@ -143,19 +161,29 @@ public class ProvidersActivity extends Activity {
             box.addView(idView);
 
             TextView urlView = new TextView(this);
-            urlView.setText("地址: " + p.baseUrl);
+            urlView.setText("地址: " + Subscriptions.baseUrlFor(p));
             urlView.setTextSize(13);
             urlView.setTextColor(0xFF44506A);
             box.addView(urlView);
 
-            TextView keyView = new TextView(this);
-            String k = p.apiKey;
-            if (k != null && k.length() > 9) k = k.substring(0, 5) + "…" + k.substring(k.length() - 4);
-            else if (k != null && !k.isEmpty()) k = "***";
-            keyView.setText("密钥: " + k);
-            keyView.setTextSize(13);
-            keyView.setTextColor(0xFF44506A);
-            box.addView(keyView);
+            if (!Subscriptions.isSubscription(p)) {
+                TextView keyView = new TextView(this);
+                String k = p.apiKey;
+                if (k != null && k.length() > 9) k = k.substring(0, 5) + "…" + k.substring(k.length() - 4);
+                else if (k != null && !k.isEmpty()) k = "***";
+                keyView.setText("密钥: " + k);
+                keyView.setTextSize(13);
+                keyView.setTextColor(0xFF44506A);
+                box.addView(keyView);
+            }
+
+            if (p.headers != null && !p.headers.isEmpty()) {
+                TextView hv = new TextView(this);
+                hv.setText("自定义 Headers: " + p.headers.size() + " 个");
+                hv.setTextSize(13);
+                hv.setTextColor(0xFF44506A);
+                box.addView(hv);
+            }
 
             TextView modelsView = new TextView(this);
             modelsView.setText("模型: " + join(p.models, ", "));
@@ -210,23 +238,63 @@ public class ProvidersActivity extends Activity {
     }
 
     private EditText addField(LinearLayout form, String label, String value, int inputType) {
+        return addField(form, label, value, inputType, null);
+    }
+
+    private EditText addField(LinearLayout form, String label, String value, int inputType, List<View> group) {
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextSize(13);
         tv.setTextColor(0xFF44506A);
         tv.setPadding(0, dp(8), 0, 0);
         form.addView(tv);
+        if (group != null) group.add(tv);
         EditText et = new GlassEditText(this);
         et.setInputType(inputType);
         et.setText(value == null ? "" : value);
         Ui.styleDialogEditText(et, this);
         form.addView(et);
+        if (group != null) group.add(et);
         return et;
+    }
+
+    private RadioButton radio(String text) {
+        RadioButton rb = new RadioButton(this);
+        rb.setText(text);
+        rb.setTextSize(13);
+        rb.setTextColor(0xFF1A2433);
+        rb.setButtonTintList(ColorStateList.valueOf(0xFF3B82F6));
+        return rb;
+    }
+
+    private static String headersToText(Map<String, String> headers) {
+        if (headers == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> e : headers.entrySet()) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(e.getKey()).append(": ").append(e.getValue());
+        }
+        return sb.toString();
+    }
+
+    private static Map<String, String> parseHeaders(String text) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (text == null) return out;
+        for (String line : text.split("\\r?\\n")) {
+            int c = line.indexOf(':');
+            if (c <= 0) continue;
+            String k = line.substring(0, c).trim();
+            String v = line.substring(c + 1).trim();
+            if (!k.isEmpty()) out.put(k, v);
+        }
+        return out;
     }
 
     private void showEditDialog(final Providers.Provider existing) {
         final boolean isNew = existing == null;
         final Providers.Provider p = isNew ? new Providers.Provider() : existing;
+        if (p.authType == null || p.authType.isEmpty()) p.authType = "apiKey";
+        if (p.api == null || p.api.isEmpty()) p.api = "chat";
 
         final Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -250,7 +318,7 @@ public class ProvidersActivity extends Activity {
         panelBox.addView(title);
 
         TextView hint = new TextView(this);
-        hint.setText("填写上游 API 地址、密钥和模型");
+        hint.setText("API Key 或账号订阅；订阅只登录账号，不需要填 Key");
         hint.setTextSize(12);
         hint.setTextColor(0xFF44506A);
         hint.setPadding(0, dp(2), 0, dp(6));
@@ -260,14 +328,64 @@ public class ProvidersActivity extends Activity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(form);
-        int maxFormHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.46f);
+        int maxFormHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.50f);
         panelBox.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, maxFormHeight));
 
+        final RadioGroup typeGroup = new RadioGroup(this);
+        typeGroup.setOrientation(RadioGroup.VERTICAL);
+        final RadioButton rbKey = radio("API Key");
+        final RadioButton rbChat = radio("ChatGPT 订阅");
+        final RadioButton rbGrok = radio("Grok 订阅");
+        typeGroup.addView(rbKey);
+        typeGroup.addView(rbChat);
+        typeGroup.addView(rbGrok);
+        if ("chatgpt".equals(p.authType)) rbChat.setChecked(true);
+        else if ("grok".equals(p.authType)) rbGrok.setChecked(true);
+        else rbKey.setChecked(true);
+        form.addView(typeGroup);
+
+        final String[] authType = { p.authType };
+        final List<View> apiGroup = new ArrayList<>();
+
         final EditText idEt = addField(form, "ID", p.id, InputType.TYPE_CLASS_TEXT);
         final EditText nameEt = addField(form, "名称", p.name, InputType.TYPE_CLASS_TEXT);
-        final EditText urlEt = addField(form, "Base URL", p.baseUrl, InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_CLASS_TEXT);
-        final EditText keyEt = addField(form, "API Key", p.apiKey, InputType.TYPE_CLASS_TEXT);
+
+        // 账号订阅的登录区
+        final LinearLayout loginBox = new LinearLayout(this);
+        loginBox.setOrientation(LinearLayout.VERTICAL);
+        final TextView loginStatus = new TextView(this);
+        loginStatus.setTextSize(12);
+        loginStatus.setTextColor(0xFF44506A);
+        loginStatus.setPadding(0, dp(8), 0, 0);
+        final GlassButton loginBtn = new GlassButton(this);
+        Ui.styleButton(loginBtn, this);
+        loginBtn.setText("登录");
+        loginBox.addView(loginStatus);
+        loginBox.addView(loginBtn);
+        form.addView(loginBox);
+
+        final EditText urlEt = addField(form, "Base URL", p.baseUrl,
+                InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_CLASS_TEXT, apiGroup);
+        final EditText keyEt = addField(form, "API Key", p.apiKey, InputType.TYPE_CLASS_TEXT, apiGroup);
+
+        final CheckBox responseCb = new CheckBox(this);
+        responseCb.setText("Response API");
+        responseCb.setChecked("responses".equals(p.api));
+        Ui.styleCheckBox(responseCb, this);
+        form.addView(responseCb);
+        apiGroup.add(responseCb);
+        final TextView responseHint = new TextView(this);
+        responseHint.setText("OpenAI 新一代 /responses 接口。大部分提供商并不支持，如果你不知道这是什么，不要开启。");
+        responseHint.setTextSize(12);
+        responseHint.setTextColor(0xFF6B7280);
+        form.addView(responseHint);
+        apiGroup.add(responseHint);
+
+        final EditText headersEt = addField(form, "自定义 Headers（每行一个，如 X-Foo: bar）",
+                headersToText(p.headers), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, apiGroup);
+        headersEt.setMinLines(2);
+
         final EditText modelsEt = addField(form, "模型（逗号分隔）", join(p.models, ","), InputType.TYPE_CLASS_TEXT);
         final CheckBox enabledCb = new CheckBox(this);
         enabledCb.setText("启用");
@@ -275,6 +393,95 @@ public class ProvidersActivity extends Activity {
         Ui.styleCheckBox(enabledCb, this);
         enabledCb.setPadding(0, dp(8), 0, 0);
         form.addView(enabledCb);
+
+        final Runnable syncType = new Runnable() {
+            @Override public void run() {
+                String t = authType[0];
+                boolean sub = !"apiKey".equals(t);
+                for (View v : apiGroup) v.setVisibility(sub ? View.GONE : View.VISIBLE);
+                loginBox.setVisibility(sub ? View.VISIBLE : View.GONE);
+                if (sub) {
+                    loginBtn.setText("chatgpt".equals(t) ? "登录 ChatGPT" : "登录 Grok");
+                    if (p.accessToken != null && !p.accessToken.isEmpty()) {
+                        loginStatus.setText("已登录" + (p.email == null || p.email.isEmpty() ? "" : "：" + p.email)
+                                + (p.plan == null || p.plan.isEmpty() ? "" : "（" + p.plan + "）"));
+                    } else {
+                        loginStatus.setText("未登录；登录后会使用你的订阅账号，无需 API Key");
+                    }
+                    if (idEt.getText().toString().trim().isEmpty()) {
+                        idEt.setText("chatgpt".equals(t) ? "chatgpt" : "grok-sub");
+                    }
+                    if (nameEt.getText().toString().trim().isEmpty()) {
+                        nameEt.setText("chatgpt".equals(t) ? "ChatGPT 订阅" : "Grok 订阅");
+                    }
+                    if (urlEt.getText().toString().trim().isEmpty() || isNew) {
+                        urlEt.setText("chatgpt".equals(t) ? Subscriptions.CHATGPT_BASE : Subscriptions.GROK_BASE);
+                    }
+                }
+            }
+        };
+
+        typeGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
+                if (checkedId == rbChat.getId()) authType[0] = "chatgpt";
+                else if (checkedId == rbGrok.getId()) authType[0] = "grok";
+                else authType[0] = "apiKey";
+                syncType.run();
+            }
+        });
+        syncType.run();
+
+        loginBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final String t = authType[0];
+                if ("apiKey".equals(t)) return;
+                p.authType = t;
+                p.api = "responses";
+                p.baseUrl = Subscriptions.baseUrlFor(p);
+                oauthInProgress = true;
+                loginBtn.setEnabled(false);
+                loginStatus.setText("正在等待浏览器授权…");
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        Subscriptions.Listener l = new Subscriptions.Listener() {
+                            @Override public void onDeviceCode(final String code, final String url) {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        loginStatus.setText("请在浏览器里确认验证码: " + code + "\n" + url);
+                                    }
+                                });
+                            }
+                            @Override public void onLogin(final boolean ok, final String msg) {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        oauthInProgress = false;
+                                        loginBtn.setEnabled(true);
+                                        loginStatus.setText(msg);
+                                        if (ok) {
+                                            String joined = join(p.models, ",");
+                                            if (!joined.isEmpty()) modelsEt.setText(joined);
+                                        }
+                                    }
+                                });
+                            }
+                        };
+                        try {
+                            if ("chatgpt".equals(t)) Subscriptions.loginChatGPT(ProvidersActivity.this, p, l);
+                            else Subscriptions.loginGrok(ProvidersActivity.this, p, l);
+                        } catch (Exception e) {
+                            final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    oauthInProgress = false;
+                                    loginBtn.setEnabled(true);
+                                    loginStatus.setText("登录失败: " + msg);
+                                }
+                            });
+                        }
+                    }
+                }).start();
+            }
+        });
 
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -292,13 +499,35 @@ public class ProvidersActivity extends Activity {
         });
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                String t = authType[0];
                 Providers.Provider np = new Providers.Provider();
                 np.id = idEt.getText().toString().trim();
                 np.name = nameEt.getText().toString().trim();
                 if (np.name.isEmpty()) np.name = np.id;
-                np.baseUrl = urlEt.getText().toString().trim();
-                np.apiKey = keyEt.getText().toString().trim();
                 np.enabled = enabledCb.isChecked();
+                np.authType = t;
+                if ("apiKey".equals(t)) {
+                    np.baseUrl = urlEt.getText().toString().trim();
+                    np.apiKey = keyEt.getText().toString().trim();
+                    np.api = responseCb.isChecked() ? "responses" : "chat";
+                    np.headers = parseHeaders(headersEt.getText().toString());
+                } else {
+                    if (p.accessToken == null || p.accessToken.isEmpty()) {
+                        Toast.makeText(ProvidersActivity.this, "请先登录 " + ("chatgpt".equals(t) ? "ChatGPT" : "Grok"), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    p.authType = t;
+                    np.baseUrl = Subscriptions.baseUrlFor(p);
+                    np.api = "responses";
+                    np.apiKey = "";
+                    np.accessToken = p.accessToken;
+                    np.refreshToken = p.refreshToken;
+                    np.tokenExpiresAt = p.tokenExpiresAt;
+                    np.accountId = p.accountId;
+                    np.email = p.email;
+                    np.plan = p.plan;
+                    np.headers = p.headers == null ? new LinkedHashMap<String, String>() : new LinkedHashMap<String, String>(p.headers);
+                }
                 for (String m : modelsEt.getText().toString().split("[,，\\s]+")) {
                     m = m.trim();
                     if (!m.isEmpty()) np.models.add(m);
@@ -312,6 +541,11 @@ public class ProvidersActivity extends Activity {
                 } else {
                     int idx = list.indexOf(existing);
                     if (idx >= 0) list.set(idx, np);
+                    else {
+                        for (int i = 0; i < list.size(); i++) {
+                            if (list.get(i).id.equals(p.id)) { list.set(i, np); break; }
+                        }
+                    }
                 }
                 Providers.save(ProvidersActivity.this, list);
                 refresh();
@@ -342,6 +576,7 @@ public class ProvidersActivity extends Activity {
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
+        if (oauthInProgress) return; // 登录时浏览器会切走；别把正在等回调的页面关掉
         if (Prefs.hideBackground(this)) {
             finishAndRemoveTask();
         }

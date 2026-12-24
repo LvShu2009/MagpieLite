@@ -34,12 +34,12 @@ public class OfficialMagpie {
     public static final int WEB_PORT = 3431;
     public static final int GATEWAY_PORT = 3599;
 
-    private static final String VERSION = "0.1.7217";
+    private static final String VERSION = "0.1.7345";
     private static final String ASSET_URL =
             "https://github.com/yetone/magpie-releases/releases/download/v" + VERSION + "/magpie-cli-android-arm64";
     private static final String BIN_NAME = "magpie-cli-android-arm64";
     private static final String EXPECTED_SHA =
-            "c109b4d8a99c11addc8867b7960e3adfa26906ecf2c345f79af7839747ce57a0";
+            "f393f0e68a4887feb5bce0ff5e1c1edb870bb40e5bc8a95b786d838b06751e26";
     private static final String LATEST_API = "https://api.github.com/repos/yetone/magpie-releases/releases/latest";
     private static final String LATEST_API_MIRROR = "https://gh-proxy.com/" + LATEST_API;
     private static final String[] MIRRORS = {
@@ -319,30 +319,48 @@ public class OfficialMagpie {
 
     private static void download(final Context ctx) throws Exception {
         Logs.info(ctx, "official download resolving size");
-        resolveLatest(ctx);
-        String url = latestUrl;
+        boolean haveMeta = resolveLatest(ctx);
+        String netdisk = Prefs.officialBinaryNetdiskUrl(ctx);
+        boolean useNetdisk = "netdisk".equals(Prefs.officialBinarySource(ctx)) && netdisk != null && !netdisk.trim().isEmpty();
+        String url;
         long size = 0;
         Exception lastErr = null;
         String chosen = null;
-        for (String base : MIRRORS) {
+        if (useNetdisk) {
+            // 用户自己的网盘直链：先按直链拿文件大小，不再走 GitHub 镜像
+            url = netdisk.trim();
             try {
-                long t = resolveTotal(base + url);
-                if (t >= MIN_BINARY_SIZE) {
-                    chosen = base;
-                    size = t;
-                    break;
-                }
+                size = resolveTotal(url);
             } catch (Exception e) {
-                lastErr = e;
+                throw new IOException("连接网盘直链失败: " + e.getMessage());
             }
+            chosen = "";
+            if (!haveMeta) latestSha = "";
+            activeBase = "";
+            activeUrl = url;
+            Logs.info(ctx, "official download via netdisk total=" + size + " version=" + latestVersion);
+        } else {
+            url = latestUrl;
+            for (String base : MIRRORS) {
+                try {
+                    long t = resolveTotal(base + url);
+                    if (t >= MIN_BINARY_SIZE) {
+                        chosen = base;
+                        size = t;
+                        break;
+                    }
+                } catch (Exception e) {
+                    lastErr = e;
+                }
+            }
+            if (chosen == null) {
+                String msg = lastErr == null ? "未知错误" : lastErr.getMessage();
+                throw new IOException("连接官方下载源失败（已尝试镜像）: " + msg);
+            }
+            activeBase = chosen;
+            activeUrl = url;
+            Logs.info(ctx, "official download total=" + size + " version=" + latestVersion + " source=" + (chosen.isEmpty() ? "github" : chosen));
         }
-        if (chosen == null) {
-            String msg = lastErr == null ? "未知错误" : lastErr.getMessage();
-            throw new IOException("连接官方下载源失败（已尝试镜像）: " + msg);
-        }
-        activeBase = chosen;
-        activeUrl = url;
-        Logs.info(ctx, "official download total=" + size + " version=" + latestVersion + " source=" + (chosen.isEmpty() ? "github" : chosen));
         if (size < MIN_BINARY_SIZE) throw new IOException("官方文件大小异常: " + size);
         total = size;
         saveTotal(ctx, size);

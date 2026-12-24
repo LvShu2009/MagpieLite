@@ -4,14 +4,14 @@
 
 ## 1. 一句话
 
-原生 Android 本地 OpenAI 兼容网关（不依赖 proot/Node/Go），外加一个可选的“官方完整版 Magpie”入口。当前最新 App 为 **v1.12.16**，内置官方 Magpie **0.1.7217**。
+原生 Android 本地 OpenAI 兼容网关（不依赖 proot/Node/Go），外加一个可选的“官方完整版 Magpie”入口。当前最新 App 为 **v1.13.0**（轻量版测试构建；完整版待用户确认后重打），官方 Magpie 已更新到 **0.1.7345**。
 
 ## 2. 仓库与发布
 
 | 项目 | 地址 | 状态 |
 |---|---|---|
-| 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.12.16** |
-| DSH 转发插件 | https://github.com/LvShu2009/dsh-magpie-forward | 1.0.0，PR 已合并 |
+| 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.12.16**（v1.13.0 轻量版测试构建待确认） |
+| DSH 转发插件 | https://github.com/LvShu2009/dsh-magpie-forward | 1.1.0（自动导入 Magpie 供应商），PR 已合并 |
 | 插件清单 PR | https://github.com/WSK-build/awesome-dsh-mobile-plugins/pull/29 | 已 merged |
 | 轻量版完整版下载 | `https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk` | 默认内置在轻量版 |
 
@@ -29,15 +29,15 @@
 
 | 组件 | 地址 | 当前版本 |
 |---|---|---|
-| Magpie Lite 网关 | `127.0.0.1:3498/v1` | App v1.12.16 |
+| Magpie Lite 网关 | `127.0.0.1:3498/v1` | App v1.13.0（轻量版） |
 | Magpie Lite 网页 | `127.0.0.1:3498/` | 同上 |
-| 内置官方完整版网页 | `127.0.0.1:3431/` | 0.1.7217 |
-| 内置官方完整版网关 | `127.0.0.1:3599/v1` | 0.1.7217 |
-| 插件版官方 Magpie 网页 | `127.0.0.1:3430/` | 0.1.7217 |
-| 插件版官方 Magpie 网关 | `127.0.0.1:3499/v1` | 0.1.7217 |
+| 内置官方完整版网页 | `127.0.0.1:3431/` | 0.1.7345 |
+| 内置官方完整版网关 | `127.0.0.1:3599/v1` | 0.1.7345 |
+| 插件版官方 Magpie 网页 | `127.0.0.1:3430/` | 0.1.7345 |
+| 插件版官方 Magpie 网关 | `127.0.0.1:3499/v1` | 0.1.7345 |
 | DSH 转发插件 | `127.0.0.1:3425/v1` | 转发到 3499 |
 
-插件版官方二进制：`/root/work/magpie-cli/magpie.bin`，由 `/root/work/magpie-watchdog.mjs` 保活；网页自带在线更新按钮，已实际跑通 0.1.7210 → 0.1.7217。
+插件版官方二进制：`/root/work/magpie-cli/magpie.bin`，由 `/root/work/magpie-watchdog.mjs` 保活；网页自带在线更新按钮，已实际跑通 0.1.7210 → 0.1.7345。
 
 ## 4. 主要功能
 
@@ -63,6 +63,19 @@
 - **弹窗**：供应商编辑/删除确认都改成 GlassCard + GlassButton；弹窗内玻璃改用屏幕坐标采样
 - **隐藏后台**：标签写“不在最近任务显示”；通过 `onUserLeaveHint` + `finishAndRemoveTask()` 实现，服务继续运行
 
+## 5.1 v1.13.0 新功能（轻量版已实现，完整版待打包）
+
+- **自定义请求头**：供应商编辑页新增「自定义 Headers（每行一个，如 X-Foo: bar）」，请求、拉取模型、测试连接都会带上；网页端同样可编辑
+- **Response API**：供应商编辑页新增开关；开启后网关把 `/v1/chat/completions` 翻译成上游 `/responses`，支持流式、工具调用、usage；网页端也要能编辑
+- **ChatGPT 订阅 / Grok 订阅**（实验性）：
+  - 添加供应商时类型选「ChatGPT 订阅」或「Grok 订阅」，点登录：ChatGPT 走 Codex OAuth + PKCE（本机 1455 回调），Grok 走 xAI 设备码
+  - 登录后自动拉取模型、保存令牌并自动刷新；走 Responses API；协议参照 RikkaHub
+  - 令牌存在 App 私有 providers JSON 里，不进仓库/APK
+  - 需要真实账号才能完整验证，目前只验证了配置/编译/模拟 Responses 转换
+- **完整版下载源选择**：设置里可填「完整版 APK 网盘直链」；官方 Magpie 二进制下载源可选 GitHub 或网盘直链；网页端与 App 端都生效
+- **预设**：新增 Google Gemini（OpenAI 兼容）、Grok（API Key）、ChatGPT 订阅、Grok 订阅
+- **回归验证**：用 mock Responses 服务验证了非流式、SSE 流式、工具调用、自定义 Header 和 API Key 转发
+
 ## 6. 构建
 
 主仓库已带脚本：
@@ -78,14 +91,23 @@ export MAGPIE_KEY_PASS=...
 ./scripts/build.sh slim          # 输出 dist/MagpieLite-slim.apk（约 225KB）
 ```
 
-- 完整版需要 `lib/arm64-v8a/libmagpie.so`；可用 `scripts/fetch-official.sh` 下载（当前固定 0.1.7217 + SHA-256）
+- 完整版需要 `lib/arm64-v8a/libmagpie.so`；可用 `scripts/fetch-official.sh` 下载（当前固定 0.1.7345 + SHA-256）
 - 签名固定使用 `--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true`
 - 构建中间产物已清理；源码、`lib/`、keystore 等保留
+
+## 6.1 DSH 插件版 Magpie 自动导入修复（2026-12-24）
+
+问题：之前把 `magpie-provider` 写进插件包 `cordis.patch.yml`，只带一个 `auto` 模型；供应商 row 会覆盖 `llm-pi-ai` 字典里的 `magpie` 路由，导致模型列表被替换、API Key 引用丢失。随后手动加的 row 又没有 `apiKeyEnv`，pi-ai 报 `No API key for provider: magpie`。
+
+修复：
+- 插件包不再硬编码 provider row，只在运行时发现设置里没有 `magpie` 路由时，读取网关 `/v1/models` 并通过 `configEditor.insert` 写入 `magpie-provider`（apiKeyEnv=`MAGPIE_GATEWAY_KEY`，不存在时写占位值 `magpie-local`）
+- 当前 profile 已删除手动 row，恢复原来的 `magpie` 路由（baseURL 3499，apiKeyEnv 保留），默认模型恢复为 `magpie/antdigital/deepseek-v4.1-flash-1017`
+- dsh-magpie-forward 升到 1.1.0 并推送到 GitHub
 
 ## 7. 已知问题 / 待办
 
 1. **Shizuku 更新路径未实测**：本机没有 Shizuku/rish；代码已支持 rish 把下载的二进制放到 `/data/local/tmp` 再启动。Root 更新也实现了，但镜像下载不稳定，完整跑通需要网络好。
-2. **内置官方二进制更新**：当前固定 `0.1.7217`；官方再更新时需要重新下载 Android arm64、改 `OfficialMagpie.VERSION`/SHA、重打 APK。
+2. **内置官方二进制更新**：已更新到 `0.1.7345`（SHA f393f0e68a4887feb5bce0ff5e1c1edb870bb40e5bc8a95b786d838b06751e26）；完整版 APK 还没重打，等用户确认轻量版。
 3. **包名**：目前仍是 `com.magpie.lite`（历史包名）；如果要求包名含 `lvshu`，需要做安装迁移方案，直接改名会导致旧数据不可用。
 4. **隐藏后台**：开启后离开 App 会把最近任务移除，服务继续；再次打开可从桌面或通知进入。
 5. **GitHub push**：本机 `git push` 偶发 TLS 错误；必要时可用 GitHub Contents API 更新单文件或重试。复制 remote 时不要把 token 留在 `.git/config`。
@@ -94,8 +116,8 @@ export MAGPIE_KEY_PASS=...
 ## 8. 上下文压缩摘要
 
 - 项目：原生 Android Magpie Lite + DSH 转发插件 + Glass UI 工具包。
-- 当前 App：v1.12.16；内置官方 Magpie 0.1.7217；Release 已上传两个 APK。
-- 当前插件：dsh-magpie-forward 1.0.0，已收录进 awesome-dsh-mobile-plugins。
+- 当前 App：v1.12.16 full（Release），v1.13.0 slim（手机已安装测试）；官方 Magpie 0.1.7345。
+- 当前插件：dsh-magpie-forward 1.1.0（自动导入 Magpie 供应商），已收录进 awesome-dsh-mobile-plugins。
 - 端口：Lite 3498；内置官方 3431/3599；插件版官方 3430/3499；转发器 3425。
 - 安全：仓库/APK 不含个人 API key、GitHub token、keystore 密码；预设供应商 key 为空。
 - 当前已修复的问题：滚动后卡片里背景错位/重影（看起来像折射）；根因是卡片部分滚出屏幕时 `drawGlassCrop` 源矩形被裁而目标矩形没裁，v1.12.16 已修复并虚拟屏验证。
