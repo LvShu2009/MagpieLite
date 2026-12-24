@@ -183,11 +183,12 @@ export MAGPIE_KEY_PASS=...
   - 多线程 Range 下载，GitHub 直连 + gh-proxy/ghproxy.net 回退，保留 `.bak`
   - 配置 `update.binaryPath`（当前 `/root/work/magpie-cli/magpie.bin`）、`update.assetName`
   - 只更新插件网关，不改 App 内置完整版；以后官方 Magpie 更新不需要重打插件/App
+- 发布版 `dsh-magpie-forward` 增加便携 `watchdog.mjs`，`cordis.patch.yml` 默认启用看门狗（管理 `/root/work/magpie-cli/magpie.bin`），更新后能自动重启网关
 - 测试：
   - 官方检查：当前 0.1.7433 → 最新 **0.1.7467**，SHA `aa15b9eafba9...`
   - mock updater：check → install → 替换文件 → 0.2.0，SHA 校验通过
   - 更新页路由 GET/检查：返回页面并显示 0.1.7433 / 0.1.7467
-  - 真实 0.1.7467 下载到 `/tmp/magpie-install-test/magpie.bin` 测试中（不动正在运行的 0.1.7433 网关）
+  - 真实 0.1.7467 下载到 `/tmp/magpie-install-test/magpie.bin` 的测试因网络太慢中止（多线程分片已开始写盘；未替换正在运行的 0.1.7433 网关）；mock 安装/替换/SHA 校验通过
   - 客户端 settings.section 注册验证；三个包 id/label/更新链接正常
 - 当前运行的 DSH 仍是 1.3.0 旧插件；需要重启 DSHBox/DSH 一次加载 1.4.0，设置里才会出现 Magpie 标签页
 
