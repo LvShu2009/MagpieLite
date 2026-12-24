@@ -188,4 +188,13 @@ public class Prefs {
     public static void setProvidersJson(Context c, String s) {
         sp(c).edit().putString("providers_json", s).apply();
     }
+
+    /** v1.13.0 新增预设（Google、Grok、订阅）只迁移一次，用户删掉后不会反复加回来。 */
+    public static boolean presetsMigrated(Context c) {
+        return sp(c).getBoolean("presets_migrated_v1_13", false);
+    }
+
+    public static void setPresetsMigrated(Context c, boolean v) {
+        sp(c).edit().putBoolean("presets_migrated_v1_13", v).apply();
+    }
 }

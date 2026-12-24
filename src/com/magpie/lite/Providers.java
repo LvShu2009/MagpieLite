@@ -95,9 +95,27 @@ public class Providers {
         return toJson(defaults());
     }
 
+    private static volatile boolean migrationChecked = false;
+
     public static List<Provider> load(Context c) {
         try {
-            return fromJson(Prefs.providersJson(c));
+            List<Provider> list = fromJson(Prefs.providersJson(c));
+            if (!migrationChecked) {
+                migrationChecked = true;
+                if (!Prefs.presetsMigrated(c)) {
+                    boolean changed = false;
+                    for (Provider d : defaults()) {
+                        boolean exists = false;
+                        for (Provider p : list) {
+                            if (d.id.equals(p.id)) { exists = true; break; }
+                        }
+                        if (!exists) { list.add(d); changed = true; }
+                    }
+                    Prefs.setPresetsMigrated(c, true);
+                    if (changed) save(c, list);
+                }
+            }
+            return list;
         } catch (Exception e) {
             return new ArrayList<>();
         }
