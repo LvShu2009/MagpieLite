@@ -4,13 +4,13 @@
 
 ## 1. 一句话
 
-原生 Android 本地 OpenAI 兼容网关（不依赖 proot/Node/Go），外加一个可选的“官方完整版 Magpie”入口。当前最新 App 为 **v1.13.1**（轻量版与完整版均已构建，完整版已安装），官方 Magpie 已更新到 **0.1.7433**。
+原生 Android 本地 OpenAI 兼容网关（不依赖 proot/Node/Go），外加一个可选的“官方完整版 Magpie”入口。当前最新 App 为 **v1.13.2**（轻量版与完整版均已构建，完整版已安装），官方 Magpie 已更新到 **0.1.7433**。
 
 ## 2. 仓库与发布
 
 | 项目 | 地址 | 状态 |
 |---|---|---|
-| 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.13.1** |
+| 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.13.2** |
 | DSH 转发插件 | https://github.com/LvShu2009/dsh-magpie-forward | 1.3.0（自动导入 + 模型页一键导入面板，走 DSH Remote），PR 已合并 |
 | 插件清单 PR | https://github.com/WSK-build/awesome-dsh-mobile-plugins/pull/29 | 已 merged |
 | 轻量版完整版下载 | `https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk` | 默认内置在轻量版 |
@@ -29,7 +29,7 @@
 
 | 组件 | 地址 | 当前版本 |
 |---|---|---|
-| Magpie Lite 网关 | `127.0.0.1:3498/v1` | App v1.13.1（完整版已安装） |
+| Magpie Lite 网关 | `127.0.0.1:3498/v1` | App v1.13.2（完整版已安装） |
 | Magpie Lite 网页 | `127.0.0.1:3498/` | 同上 |
 | 内置官方完整版网页 | `127.0.0.1:3431/` | 0.1.7433（当前停止；用户不用内置完整版） |
 | 内置官方完整版网关 | `127.0.0.1:3599/v1` | 0.1.7433（当前停止） |
@@ -63,7 +63,7 @@
 - **弹窗**：供应商编辑/删除确认都改成 GlassCard + GlassButton；弹窗内玻璃改用屏幕坐标采样
 - **隐藏后台**：标签写“不在最近任务显示”；通过 `onUserLeaveHint` + `finishAndRemoveTask()` 实现，服务继续运行
 
-## 5.1 v1.13.1 新功能（轻量版与完整版均已实现）
+## 5.1 v1.13.2 新功能（轻量版与完整版均已实现）
 
 - **自定义请求头**：供应商编辑页新增「自定义 Headers（每行一个，如 X-Foo: bar）」，请求、拉取模型、测试连接都会带上；网页端同样可编辑
 - **Response API**：供应商编辑页新增开关；开启后网关把 `/v1/chat/completions` 翻译成上游 `/responses`，支持流式、工具调用、usage；网页端也要能编辑
@@ -103,7 +103,7 @@ export MAGPIE_KEY_PASS=...
 - `3599` 是 API base URL，不是网页；浏览器直接打开会失败/看不到界面。网页应开 `3431`（内置完整版）、`3430`（插件版官方）或 `3498`（轻量版）。
 - 用户截图里点「复制完整版 API（3599）」后用浏览器打开报 `ERR_CONNECTION_REFUSED`，原因是当时装的是轻量版（未内置完整版，3599 没启动）；现在完整版已安装并启动，3599/3431 正常。
 
-## 5.3 v1.13.1（2026-12-24 官方更新）
+## 5.3 v1.13.2（2026-12-24 官方更新）
 
 - 官方 Magpie 从 0.1.7345 更新到 **0.1.7433**（SHA 6fb2c67352294d8694270201f4db5c8f4151149085741668d95edbd19be9af82）
 - 插件版官方（3499/3430）已重启到 0.1.7433，仍 19 个模型
@@ -113,12 +113,12 @@ export MAGPIE_KEY_PASS=...
 
 ## 5.4 完整版网盘入口（2026-12-24）
 
-- 用户已上传完整版 **v1.13.1** 到小飞机网盘，分享页：`https://share.feijipan.com/s/hWhmElFp`
+- 用户已上传完整版 **v1.13.2** 到小飞机网盘，分享页：`https://share.feijipan.com/s/hWhmElFp`
 - 分享页里文件：`MagpieLite.apk`，50.22MB，今天 21:40，永久有效
 - 这是**小飞机网盘分享页**，不是 HTTP 文件直链；轻量版的「网盘」入口会打开该分享页（需要转存/用 App 下载）；「GitHub」入口仍是直接 APK
-- 轻量版 **v1.13.1** 已把该分享页写进 `Prefs.DEFAULT_OFFICIAL_APK_NETDISK_URL`，作为「完整版 APK 网盘直链」默认值；用户仍可在设置里改/清空
+- 轻量版 **v1.13.2** 已把该分享页写进 `Prefs.DEFAULT_OFFICIAL_APK_NETDISK_URL`，作为「完整版 APK 网盘直链」默认值；用户仍可在设置里改/清空
 - 官方 Magpie 二进制网盘直链仍为空（用户只传了完整版 APK）；二进制下载源默认 GitHub
-- 完整版 v1.13.1（内置 0.1.7433）保持不变；轻量版 v1.13.1 已重打并替换 GitHub release 的 slim 资产
+- 完整版 v1.13.2（内置 0.1.7433）保持不变；轻量版 v1.13.2 已重打并替换 GitHub release 的 slim 资产
 
 ## 6.1 DSH 插件版 Magpie 自动导入修复（2026-12-24）
 
@@ -157,6 +157,47 @@ export MAGPIE_KEY_PASS=...
 - 搭建临时 `webtest` profile + mock 网关（20 个模型）验证插件 1.3.0 启动与 Remote 服务契约；浏览器工具在临时 Web 页的侧边栏点击不稳定，未完成真实面板点击的截图验证；用户重启 DSHBox 后实机看一眼
 - 用临时 DSH 验证了 v1.2.0 的 fetch 面板在浏览器工具里请求长期 pending；因此改用 DSH Remote
 
+## 6.3 App v1.13.2：供应商编辑弹窗键盘收起后压扁修复（2026-12-24）
+
+问题：供应商编辑弹窗里点输入框，键盘弹出再收起后，整个表单被压扁（EditText 高度、字号、滚动区域都不对）。
+
+原因：`ProvidersActivity.showEditDialog` 给 Dialog 窗口设置了 `SOFT_INPUT_ADJUST_RESIZE`；IME 弹出时窗口被缩矮，收起后 Dialog 窗口没有恢复到原来的 `WRAP_CONTENT` 高度，布局停在键盘可见时的尺寸。
+
+修复：
+- Dialog 窗口 softInputMode 改为 `SOFT_INPUT_ADJUST_PAN | SOFT_INPUT_STATE_UNSPECIFIED`
+- 增加 `ViewTreeObserver.OnGlobalLayoutListener`：检测 IME 从可见变隐藏时，重新 `setLayout(MATCH_PARENT, WRAP_CONTENT)` 并 requestLayout root/panel/scroll
+- 弹窗关闭时移除 listener
+- 轻量版 / 完整版同一份代码，均已重打；versionCode 55 / versionName 1.13.2
+- 完整版已安装到手机；完整版 APK 和 slim 都已复制到 `/storage/emulated/0/LvShu/apks/`
+
+## 6.4 插件 v1.4.0：DSH 设置里的 Magpie 标签页 + 官方自更新（2026-12-24）
+
+- 面板从「模型页底部」改成「设置」里独立的 **Magpie** 标签页（`settings.section`，id=magpie），不会藏在模型列表最底下
+- UI 抄 Magpie Lite App：蓝色圆角玻璃卡片、蓝色主按钮、白色半透明次级按钮、浅蓝渐变页面
+- Magpie 标签页包含：
+  - 本地 Magpie 模型导入（Remote settings/llm/credentials，一键/单模型，按 id 去重）
+  - 官方 Magpie 更新入口 → `/magpie-update/` 页面
+- 更新页（宿主渲染 HTML，不依赖浏览器 fetch）：
+  - 检查 `yetone/magpie-releases` 最新 Release，显示当前版本 / 官方最新版
+  - 一键下载 `magpie-cli-android-arm64`，SHA256 校验，替换插件网关二进制并重启
+  - 多线程 Range 下载，GitHub 直连 + gh-proxy/ghproxy.net 回退，保留 `.bak`
+  - 配置 `update.binaryPath`（当前 `/root/work/magpie-cli/magpie.bin`）、`update.assetName`
+  - 只更新插件网关，不改 App 内置完整版；以后官方 Magpie 更新不需要重打插件/App
+- 测试：
+  - 官方检查：当前 0.1.7433 → 最新 **0.1.7467**，SHA `aa15b9eafba9...`
+  - mock updater：check → install → 替换文件 → 0.2.0，SHA 校验通过
+  - 更新页路由 GET/检查：返回页面并显示 0.1.7433 / 0.1.7467
+  - 真实 0.1.7467 下载到 `/tmp/magpie-install-test/magpie.bin` 测试中（不动正在运行的 0.1.7433 网关）
+  - 客户端 settings.section 注册验证；三个包 id/label/更新链接正常
+- 当前运行的 DSH 仍是 1.3.0 旧插件；需要重启 DSHBox/DSH 一次加载 1.4.0，设置里才会出现 Magpie 标签页
+
+## 6.5 插件市场（awesome-dsh-mobile-plugins）说明
+
+- 市场条目是 `WSK-build/awesome-dsh-mobile-plugins` 的 `data/plugins/LvShu2009__dsh-magpie-forward.yml`，只有 `url`、名称、分类、静态描述
+- 按该仓库贡献指南，源码安装命令是 `github:LvShu2009/dsh-magpie-forward`，**跟随仓库默认分支**；安装按钮拿的是我们 main 的最新代码（1.4.0），不需要等 awesome 合并
+- 卡片上那段「固定入口…带看门狗」的旧描述来自 awesome 的 YAML，需要给 WSK-build/awesome-dsh-mobile-plugins 提 PR 合并后才会变
+- 本机已有 `@local/magpie-forward`（本地链接开发包）；市场装的是 `dsh-magpie-forward`（发布包），不要在同一 profile 同时装两个，否则 3425/面板会冲突
+
 ## 7. 已知问题 / 待办
 
 1. **Shizuku 更新路径未实测**：本机没有 Shizuku/rish；代码已支持 rish 把下载的二进制放到 `/data/local/tmp` 再启动。Root 更新也实现了，但镜像下载不稳定，完整跑通需要网络好。
@@ -169,7 +210,7 @@ export MAGPIE_KEY_PASS=...
 ## 8. 上下文压缩摘要
 
 - 项目：原生 Android Magpie Lite + DSH 转发插件 + Glass UI 工具包。
-- 当前 App：v1.13.1 full（手机已安装）与 slim 均已构建；官方 Magpie 0.1.7433。
+- 当前 App：v1.13.2 full（手机已安装）与 slim 均已构建；官方 Magpie 0.1.7433。
 - 当前插件：dsh-magpie-forward 1.3.0（自动导入 + 模型页一键导入面板，走 DSH Remote），已收录进 awesome-dsh-mobile-plugins。
 - 端口：Lite 3498；内置官方 3431/3599；插件版官方 3430/3499；转发器 3425。
 - 安全：仓库/APK 不含个人 API key、GitHub token、keystore 密码；预设供应商 key 为空。

@@ -2,8 +2,10 @@ package com.magpie.lite;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.InputType;
@@ -11,6 +13,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -567,9 +570,46 @@ public class ProvidersActivity extends Activity {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setDimAmount(0.18f);
-            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            // 之前用 ADJUST_RESIZE：输入框收起键盘后对话框窗口常常停在“键盘还开着”的矮高度，
+            // 整张表单被压扁。弹窗本身已有 ScrollView，改用 ADJUST_PAN，并在 IME 隐藏后
+            // 主动把窗口高度恢复成 WRAP_CONTENT，避免布局残留。
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
         }
         dialog.show();
+        final Window dialogWindow = dialog.getWindow();
+        if (dialogWindow != null) {
+            final View decorView = dialogWindow.getDecorView();
+            final ViewTreeObserver observer = decorView.getViewTreeObserver();
+            final boolean[] imeWasVisible = {false};
+            final ViewTreeObserver.OnGlobalLayoutListener imeListener =
+                    new ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override public void onGlobalLayout() {
+                            Rect visible = new Rect();
+                            decorView.getWindowVisibleDisplayFrame(visible);
+                            int screenHeight = getResources().getDisplayMetrics().heightPixels;
+                            boolean imeVisible = (screenHeight - visible.height()) > screenHeight * 0.15f;
+                            if (imeWasVisible[0] && !imeVisible) {
+                                dialogWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                                root.requestLayout();
+                                panel.requestLayout();
+                                scroll.requestLayout();
+                            }
+                            imeWasVisible[0] = imeVisible;
+                        }
+                    };
+            observer.addOnGlobalLayoutListener(imeListener);
+            dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override public void onDismiss(DialogInterface d) {
+                    try {
+                        observer.removeOnGlobalLayoutListener(imeListener);
+                    } catch (Exception ignored) {
+                        // ViewTreeObserver 已随窗口销毁。
+                    }
+                }
+            });
+        }
         GlassRegistry.invalidateAll();
     }
 
