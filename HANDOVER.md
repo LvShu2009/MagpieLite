@@ -11,7 +11,7 @@
 | 项目 | 地址 | 状态 |
 |---|---|---|
 | 主 App | https://github.com/LvShu2009/MagpieLite | 最新 Release **v1.13.1** |
-| DSH 转发插件 | https://github.com/LvShu2009/dsh-magpie-forward | 1.2.0（自动导入 + 模型页一键导入面板），PR 已合并 |
+| DSH 转发插件 | https://github.com/LvShu2009/dsh-magpie-forward | 1.3.0（自动导入 + 模型页一键导入面板，走 DSH Remote），PR 已合并 |
 | 插件清单 PR | https://github.com/WSK-build/awesome-dsh-mobile-plugins/pull/29 | 已 merged |
 | 轻量版完整版下载 | `https://github.com/LvShu2009/MagpieLite/releases/latest/download/MagpieLite.apk` | 默认内置在轻量版 |
 
@@ -129,34 +129,33 @@ export MAGPIE_KEY_PASS=...
 - 当前 profile 已删除手动 row，恢复原来的 `magpie` 路由（baseURL 3499，apiKeyEnv 保留），默认模型恢复为 `magpie/antdigital/deepseek-v4.1-flash-1017`
 - dsh-magpie-forward 升到 1.2.0 并推送到 GitHub
 
-## 6.2 插件 v1.2.0：模型页一键导入面板（2026-12-24）
+## 6.2 插件 v1.3.0：模型页一键导入面板（2026-12-24）
 
 想法：装插件后自动把 Magpie 加进 DSH 模型列表；其他模型可一键导入；已有插件/升级时不要重复导入。
 
 实现：
-- 自动导入继续保留：等 `configEditor` 就绪，若 `llm.listConfigurableProviders()` 里没有 `magpie`，才插入 `magpie-provider`（全部模型）；已存在则跳过，**不覆盖用户手动配置**
-- 模型页底部新增「本地 Magpie」面板（client 插槽 `settings.models.footer`）：
-  - 「一键导入本地」只补缺失模型（`all:true`）
-  - 网关模型列表每个模型有单独「导入」按钮（`models:[id]`）
-  - 已导入显示「已导入」，按模型 `id` 去重
-  - 面板使用 DSH 设置页主题变量/字体
-- 宿主新增同源接口（`webServer` 路由，`auth: required`）：
-  - `GET /magpie-import/status`
-  - `POST /magpie-import/apply`，body `{all:true}` 或 `{models:[...]}`
-- 已有 `magpie` 供应商（手动 dict 或旧 `magpie-provider` 行）时，`editRow` 合并缺失模型，不新建供应商；无供应商时才 `insert`
-- 插件升级不重复导入：自动导入按 `llm` 路由判断；面板按 id 合并
+- 自动导入：等 `configEditor` 就绪，若 `llm.listConfigurableProviders()` 里没有 `magpie`，才插入 `magpie-provider`（全部模型，含 contextWindow/maxTokens/input/reasoningEfforts）；已存在则跳过，**不覆盖用户手动配置**
+- 模型页底部「本地 Magpie」面板（client 插槽 `settings.models.footer`）：
+  - 面板通过 **DSH 自带 Remote 服务**（`remote.settings` / `remote.llm` / `remote.credentials`）读写，不再自己发 fetch；v1.2.0 的宿主 `/magpie-import/*` 路由已移除
+  - `settings.describe()` 取当前 `magpie` 供应商（支持 dict 或 provider row）；`llm.discoverModels('llm-pi-ai', {provider:'magpie'})` 取网关模型；`settings.mutate()` 只补缺失模型
+  - 已有供应商：`set` 到对应 `models` 路径，按模型 id 去重；无供应商：在 `llm-pi-ai` 的 `providers.magpie` 下创建
+  - `credentials.describe/set` 确保 `MAGPIE_GATEWAY_KEY` 有 `magpie-local` 占位值
+  - 面板显示「已导入 x/y」、每模型「导入/已导入」、「一键导入本地（N 个缺失）」、「刷新」
+  - 使用 DSH 设置页主题变量/字体，UI 风格一致
+- 版本升级不重复导入：自动导入按 `llm` 路由判断；面板按模型 id 合并；已有配置不覆盖
 
 文件：
-- 已安装本地插件：`/root/work/magpie-forward/plugin`（`@local/magpie-forward` 1.2.0，新增 `client.js`）
-- 发布仓库：`/root/work/dsh-magpie-forward` 1.2.0
+- 已安装本地插件：`/root/work/magpie-forward/plugin`（`@local/magpie-forward` **1.3.0**，`client.js` 走 Remote）
+- 发布仓库：`/root/work/dsh-magpie-forward` **1.3.0**
 - 手机插件包：`/root/work/magpie-phone-plugin/magpie-phone-plugin.zip`（含 `client.js`、官方 0.1.7433 运行时）
-- 当前 DSH 进程仍是旧插件；需重启 DSHBox / DSH 一次加载新接口和 client，路由 `/magpie-import/status` 才会从 404 变为 401/200；刷新 Web 页面后模型页底部出现面板
+- 当前运行中的 DSH 仍是旧插件；需重启 DSHBox / DSH 一次加载 1.3.0，刷新 Web 页面后模型页底部出现面板
 
 验证：
-- 用 mock `configEditor`/`llm` 验证 status、单模型导入、全部导入、无供应商插入、重复导入不增加
-- 验证 auto-import 等待 `configEditor` 的重试
+- 用 mock Remote 验证客户端：loadState 取 1/2 已导入、缺失 1；一键导入 → 写入 `providers.magpie.models` 且合并为 `[a,b]`，`inputModalities` 映射为 `input`；凭据自动补写；无重复
+- 验证 auto-import 等待 `configEditor` 的重试（mock configEditor 延迟就绪，最终插入 19 个模型）
 - 验证三个包的 client 模块 id 与 `settings.models.footer` 注册
-- 未在运行中的 DSH 里热重载验证（避免重启当前会话）；用户重启后可直接看
+- 搭建临时 `webtest` profile + mock 网关（20 个模型）验证插件 1.3.0 启动与 Remote 服务契约；浏览器工具在临时 Web 页的侧边栏点击不稳定，未完成真实面板点击的截图验证；用户重启 DSHBox 后实机看一眼
+- 用临时 DSH 验证了 v1.2.0 的 fetch 面板在浏览器工具里请求长期 pending；因此改用 DSH Remote
 
 ## 7. 已知问题 / 待办
 
@@ -171,7 +170,7 @@ export MAGPIE_KEY_PASS=...
 
 - 项目：原生 Android Magpie Lite + DSH 转发插件 + Glass UI 工具包。
 - 当前 App：v1.13.1 full（手机已安装）与 slim 均已构建；官方 Magpie 0.1.7433。
-- 当前插件：dsh-magpie-forward 1.2.0（自动导入 + 模型页一键导入面板），已收录进 awesome-dsh-mobile-plugins。
+- 当前插件：dsh-magpie-forward 1.3.0（自动导入 + 模型页一键导入面板，走 DSH Remote），已收录进 awesome-dsh-mobile-plugins。
 - 端口：Lite 3498；内置官方 3431/3599；插件版官方 3430/3499；转发器 3425。
 - 安全：仓库/APK 不含个人 API key、GitHub token、keystore 密码；预设供应商 key 为空。
 - 当前已修复的问题：滚动后卡片里背景错位/重影（看起来像折射）；根因是卡片部分滚出屏幕时 `drawGlassCrop` 源矩形被裁而目标矩形没裁，v1.12.16 已修复并虚拟屏验证。
